@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/schemas/study-extraction-1.0.0.json",
+  "title": "Study extraction record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "study_id", "report_id", "fields", "reviewer"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "project_id": {"type": "string", "format": "uuid"},
+    "study_id": {"type": "string", "minLength": 1},
+    "report_id": {"type": "string", "minLength": 1},
+    "reviewer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "role", "blind_slot"],
+      "properties": {
+        "id": {"type": "string"},
+        "role": {"enum": ["HUMAN", "AGENT"]},
+        "blind_slot": {"enum": ["A", "B", "ADJUDICATOR"]}
+      }
+    },
+    "fields": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/extractedField"}
+    },
+    "notes": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_id", "page", "quote", "sha256"],
+      "properties": {
+        "document_id": {"type": "string"},
+        "page": {"type": "integer", "minimum": 1},
+        "printed_page": {"type": ["string", "null"]},
+        "locator": {"type": ["string", "null"]},
+        "quote": {"type": "string", "minLength": 1, "maxLength": 1000},
+        "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}
+      }
+    },
+    "derivation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["REPORTED", "CALCULATED", "IMPUTED", "DIGITIZED", "INFERRED"]},
+        "method_id": {"type": ["string", "null"]},
+        "arguments": {"type": "object"},
+        "code_commit": {"type": ["string", "null"]}
+      }
+    },
+    "extractedField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field_id", "status", "value", "evidence", "derivation"],
+      "properties": {
+        "field_id": {"type": "string", "minLength": 1},
+        "status": {"enum": ["PRESENT", "NOT_REPORTED", "NOT_APPLICABLE", "CONFLICTING", "UNCLEAR"]},
+        "value": {"type": ["number", "integer", "string", "boolean", "null"]},
+        "unit": {"type": ["string", "null"]},
+        "arm_id": {"type": ["string", "null"]},
+        "outcome_id": {"type": ["string", "null"]},
+        "timepoint_original": {"type": ["string", "null"]},
+        "timepoint_days": {"type": ["number", "null"], "minimum": 0},
+        "analysis_population": {"type": ["string", "null"]},
+        "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
+        "derivation": {"$ref": "#/$defs/derivation"},
+        "uncertainty": {"type": ["string", "null"]}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "PRESENT"}}},
+          "then": {"properties": {"evidence": {"minItems": 1}}}
+        }
+      ]
+    }
+  }
+}
+
