@@ -1,0 +1,66 @@
+{
+  "name": "MetAI_Subworkflow_1_PICO_Search",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "sub1-start",
+      "name": "Subworkflow Start (PICO Payload)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "messages": {
+          "values": [
+            {
+              "content": "=Você é um especialista em busca sistemática de literatura. Transforme o PICO: População: {{ $json.pico.population }}, Intervenção: {{ $json.pico.intervention }}, Comparador: {{ $json.pico.comparison }}, Desfecho: {{ $json.pico.outcome }} em uma estratégia de busca PubMed avançada com termos MeSH e retorne no formato JSON Schema estrito.",
+              "role": "user"
+            }
+          ]
+        },
+        "jsonOutput": true
+      },
+      "id": "llm-pico-builder",
+      "name": "LLM: MeSH & Boolean Query Builder",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "url": "=https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term={{ encodeURIComponent($json.pubmedQuery) }}&retmode=json&retmax=100",
+        "options": {}
+      },
+      "id": "ncbi-pubmed-api",
+      "name": "PubMed E-Utilities Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { stage: 'protocolo_busca', status: 'success', picoProtocol: $('LLM: MeSH & Boolean Query Builder').first().json, pmids: $json.esearchresult.idlist } }];"
+      },
+      "id": "format-output",
+      "name": "Format Schema Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 300]
+    }
+  ],
+  "connections": {
+    "Subworkflow Start (PICO Payload)": {
+      "main": [[{ "node": "LLM: MeSH & Boolean Query Builder", "type": "main", "index": 0 }]]
+    },
+    "LLM: MeSH & Boolean Query Builder": {
+      "main": [[{ "node": "PubMed E-Utilities Search", "type": "main", "index": 0 }]]
+    },
+    "PubMed E-Utilities Search": {
+      "main": [[{ "node": "Format Schema Output", "type": "main", "index": 0 }]]
+    }
+  }
+}

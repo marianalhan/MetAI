@@ -1,0 +1,45 @@
+{
+  "name": "MetAI_Subworkflow_4_Statistical_R",
+  "nodes": [
+    {
+      "parameters": { "options": {} },
+      "id": "sub4-start",
+      "name": "Subworkflow Start (Extraction Matrix)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3000/api/pipeline/r-engine",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"extractionData\": {{ JSON.stringify($json.extractionRoBSchema) }},\n  \"options\": { \"effectMeasure\": \"OR\", \"modelType\": \"random\" }\n}",
+        "options": {}
+      },
+      "id": "execute-r-engine-api",
+      "name": "Execute R Engine & Forest Plot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { stage: 'estatistica_forest', status: 'success', statisticalSynthesis: $json } }];"
+      },
+      "id": "format-stat-output",
+      "name": "Format Statistical Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300]
+    }
+  ],
+  "connections": {
+    "Subworkflow Start (Extraction Matrix)": {
+      "main": [[{ "node": "Execute R Engine & Forest Plot", "type": "main", "index": 0 }]]
+    },
+    "Execute R Engine & Forest Plot": {
+      "main": [[{ "node": "Format Statistical Output", "type": "main", "index": 0 }]]
+    }
+  }
+}

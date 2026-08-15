@@ -1,0 +1,183 @@
+{
+  "name": "MetAI_Master_Agent_Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "metai-agent-trigger",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "MetAI Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.action }}",
+              "value2": "execute_stage"
+            }
+          ]
+        }
+      },
+      "id": "switch-action",
+      "name": "Switch Action (Stage vs Full)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "workflowId": "subworkflow_pico_search",
+        "options": {}
+      },
+      "id": "call-sub-1",
+      "name": "Execute Subworkflow 1 (PICO/Search)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [700, 200]
+    },
+    {
+      "parameters": {
+        "workflowId": "subworkflow_screening",
+        "options": {}
+      },
+      "id": "call-sub-2",
+      "name": "Execute Subworkflow 2 (Screening/PRISMA)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [920, 200]
+    },
+    {
+      "parameters": {
+        "workflowId": "subworkflow_extraction",
+        "options": {}
+      },
+      "id": "call-sub-3",
+      "name": "Execute Subworkflow 3 (Extraction/RoB)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [1140, 200]
+    },
+    {
+      "parameters": {
+        "workflowId": "subworkflow_statistical",
+        "options": {}
+      },
+      "id": "call-sub-4",
+      "name": "Execute Subworkflow 4 (Statistical R)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [1360, 200]
+    },
+    {
+      "parameters": {
+        "workflowId": "subworkflow_manuscript",
+        "options": {}
+      },
+      "id": "call-sub-5",
+      "name": "Execute Subworkflow 5 (Manuscript/GRADE)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [1580, 200]
+    },
+    {
+      "parameters": {
+        "url": "={{ $node['MetAI Webhook Trigger'].json.body.callbackUrl || 'http://localhost:3000/api/pipeline/callback' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"ticketId\": \"{{ $node['MetAI Webhook Trigger'].json.body.ticketId }}\",\n  \"status\": \"completed\",\n  \"results\": {{ JSON.stringify($json) }},\n  \"timestamp\": \"{{ new Date().toISOString() }}\"\n}",
+        "options": {}
+      },
+      "id": "callback-metai",
+      "name": "Notify MetAI Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1800, 300]
+    }
+  ],
+  "connections": {
+    "MetAI Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch Action (Stage vs Full)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Action (Stage vs Full)": {
+      "main": [
+        [
+          {
+            "node": "Execute Subworkflow 1 (PICO/Search)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Subworkflow 1 (PICO/Search)": {
+      "main": [
+        [
+          {
+            "node": "Execute Subworkflow 2 (Screening/PRISMA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Subworkflow 2 (Screening/PRISMA)": {
+      "main": [
+        [
+          {
+            "node": "Execute Subworkflow 3 (Extraction/RoB)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Subworkflow 3 (Extraction/RoB)": {
+      "main": [
+        [
+          {
+            "node": "Execute Subworkflow 4 (Statistical R)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Subworkflow 4 (Statistical R)": {
+      "main": [
+        [
+          {
+            "node": "Execute Subworkflow 5 (Manuscript/GRADE)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Subworkflow 5 (Manuscript/GRADE)": {
+      "main": [
+        [
+          {
+            "node": "Notify MetAI Callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

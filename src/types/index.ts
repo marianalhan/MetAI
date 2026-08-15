@@ -1,3 +1,5 @@
+import type { TicketAgentPipelineData } from '@/pipeline/dispatcher/orchestrator';
+
 export type Role = 'client' | 'staff' | 'admin';
 
 export interface UserProfile {
@@ -122,6 +124,7 @@ export interface Ticket {
   timeline: TicketTimelineEvent[];
   priority: 'normal' | 'high' | 'urgent';
   tags: string[];
+  agentPipelineData?: TicketAgentPipelineData;
 }
 
 export interface CartItem {

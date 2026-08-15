@@ -26,8 +26,11 @@ import {
   FileText, 
   Send, 
   Sliders, 
-  Trash2 
+  Trash2,
+  Bot,
+  Zap
 } from 'lucide-react';
+import { AgentOrchestratorModal } from '@/components/AgentOrchestratorModal';
 
 export default function AdminKanbanPage() {
   const { 
@@ -39,12 +42,14 @@ export default function AdminKanbanPage() {
     addComment, 
     addCustomStage, 
     deleteStage,
+    updateTicketAgentPipeline,
     currentUser 
   } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSpecialty, setSelectedSpecialty] = useState('all');
   const [activeTicket, setActiveTicket] = useState<Ticket | null>(null);
+  const [orchestratorTicket, setOrchestratorTicket] = useState<Ticket | null>(null);
   const [isCustomStageModalOpen, setIsCustomStageModalOpen] = useState(false);
 
   // New stage form state
@@ -308,6 +313,19 @@ export default function AdminKanbanPage() {
                           </span>
                         </div>
 
+                        {/* Direct Agent Orchestrator Button */}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOrchestratorTicket(ticket);
+                          }}
+                          className="w-full py-1.5 px-2.5 rounded-xl bg-slate-900 hover:bg-gradient-to-r hover:from-cyan-600 hover:to-blue-600 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm group/btn cursor-pointer"
+                        >
+                          <Bot className="w-3.5 h-3.5 text-cyan-400 group-hover/btn:text-white" />
+                          <span>Orquestrar Agentes (IA & R)</span>
+                        </button>
+
                         {/* Fast Column Shift Buttons */}
                         <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-1">
                           {stageIndex > 0 ? (
@@ -379,6 +397,29 @@ export default function AdminKanbanPage() {
                 className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"
               >
                 <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* AI Agent Orchestration Callout */}
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex flex-wrap items-center justify-between gap-3 shadow-lg">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center">
+                  <Bot className="w-5 h-5 text-cyan-400" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold">Produção Automatizada com Agentes & R</h3>
+                  <p className="text-xs text-slate-300">Execute os 6 agentes científicos, edite schemas JSON e audite scripts R com Forest Plot.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setOrchestratorTicket(activeTicket);
+                }}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs flex items-center gap-2 shadow-md cursor-pointer transition-all"
+              >
+                <Zap className="w-4 h-4 text-amber-300 fill-amber-300" />
+                <span>Abrir Console de Agentes</span>
               </button>
             </div>
 
@@ -582,6 +623,38 @@ export default function AdminKanbanPage() {
 
           </div>
         </div>
+      )}
+
+      {/* 🤖 MODAL: AGENT ORCHESTRATION CONSOLE */}
+      {orchestratorTicket && (
+        <AgentOrchestratorModal
+          isOpen={true}
+          onClose={() => setOrchestratorTicket(null)}
+          ticket={orchestratorTicket}
+          onUpdatePipeline={(updatedPipeline, newDeliverables) => {
+            updateTicketAgentPipeline(orchestratorTicket.id, updatedPipeline);
+            if (newDeliverables && newDeliverables.length > 0) {
+              newDeliverables.forEach(d => {
+                addDeliverable(orchestratorTicket.id, {
+                  name: d.name,
+                  type: d.type,
+                  fileUrl: d.fileUrl,
+                  fileSize: d.fileSize,
+                  uploadedBy: d.uploadedBy
+                });
+              });
+            }
+
+            // Sync activeTicket if open
+            if (activeTicket && activeTicket.id === orchestratorTicket.id) {
+              setActiveTicket(prev => prev ? {
+                ...prev,
+                agentPipelineData: updatedPipeline,
+                deliverables: newDeliverables ? [...prev.deliverables, ...newDeliverables] : prev.deliverables
+              } : null);
+            }
+          }}
+        />
       )}
 
     </div>

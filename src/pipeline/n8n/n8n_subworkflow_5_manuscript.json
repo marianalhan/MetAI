@@ -1,0 +1,50 @@
+{
+  "name": "MetAI_Subworkflow_5_Manuscript_GRADE",
+  "nodes": [
+    {
+      "parameters": { "options": {} },
+      "id": "sub5-start",
+      "name": "Subworkflow Start (Synthesis Output)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "messages": {
+          "values": [
+            {
+              "content": "=Você é um Redator Médico Sênior. Redija o artigo científico completo no formato IMRaD (Title, Abstract, Introduction, Methods, Results, Discussion) e a Tabela GRADE com base na síntese estatística: {{ JSON.stringify($json.statisticalSynthesis) }}.",
+              "role": "user"
+            }
+          ]
+        },
+        "jsonOutput": true
+      },
+      "id": "llm-manuscript-writer",
+      "name": "LLM: Medical Writer & GRADE Table",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { stage: 'redacao_revisao', status: 'success', manuscriptDraft: $json } }];"
+      },
+      "id": "finish-manuscript",
+      "name": "Finalize Manuscript Schema",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    }
+  ],
+  "connections": {
+    "Subworkflow Start (Synthesis Output)": {
+      "main": [[{ "node": "LLM: Medical Writer & GRADE Table", "type": "main", "index": 0 }]]
+    },
+    "LLM: Medical Writer & GRADE Table": {
+      "main": [[{ "node": "Finalize Manuscript Schema", "type": "main", "index": 0 }]]
+    }
+  }
+}

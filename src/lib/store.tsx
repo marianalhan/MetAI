@@ -357,6 +357,7 @@ interface AppContextType {
   addCustomStage: (stage: Omit<PipelineStage, 'id'>) => void;
   updateStage: (id: StageId, data: Partial<PipelineStage>) => void;
   deleteStage: (id: StageId) => void;
+  updateTicketAgentPipeline: (ticketId: string, pipelineData: any) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -596,6 +597,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setStages((prev) => prev.filter((st) => st.id !== id));
   };
 
+  const updateTicketAgentPipeline = (ticketId: string, pipelineData: any) => {
+    setTickets((prev) =>
+      prev.map((ticket) => {
+        if (ticket.id !== ticketId) return ticket;
+        return {
+          ...ticket,
+          agentPipelineData: pipelineData,
+        };
+      })
+    );
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -618,6 +631,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addCustomStage,
         updateStage,
         deleteStage,
+        updateTicketAgentPipeline,
       }}
     >
       {children}

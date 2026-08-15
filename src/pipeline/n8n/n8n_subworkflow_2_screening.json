@@ -1,0 +1,52 @@
+{
+  "name": "MetAI_Subworkflow_2_Screening_PRISMA",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "sub2-start",
+      "name": "Subworkflow Start (Articles to Screen)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemini-1.5-pro",
+        "messages": {
+          "values": [
+            {
+              "content": "=Você é um revisor de triagem cega. Avalie os títulos e resumos conforme critérios I/E: {{ JSON.stringify($json.eligibilityCriteria) }}. Retorne a decisão (include/exclude), escore de confiança e justificativa PRISMA 2020.",
+              "role": "user"
+            }
+          ]
+        },
+        "jsonOutput": true
+      },
+      "id": "llm-screening-evaluator",
+      "name": "LLM: Blind Screening & Exclusions",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const decisions = $input.all().map(item => item.json);\nconst included = decisions.filter(d => d.decision === 'include');\nconst excluded = decisions.filter(d => d.decision === 'exclude');\n\nreturn [{\n  json: {\n    stage: 'triagem_estudos',\n    status: 'success',\n    prismaCounters: {\n      recordsScreenedTitleAbstract: decisions.length,\n      recordsExcludedTitleAbstract: excluded.length,\n      studiesIncludedQuantitativeMetaAnalysis: included.length\n    },\n    decisions\n  }\n}];"
+      },
+      "id": "code-prisma-counter",
+      "name": "Compute PRISMA 2020 Counters",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    }
+  ],
+  "connections": {
+    "Subworkflow Start (Articles to Screen)": {
+      "main": [[{ "node": "LLM: Blind Screening & Exclusions", "type": "main", "index": 0 }]]
+    },
+    "LLM: Blind Screening & Exclusions": {
+      "main": [[{ "node": "Compute PRISMA 2020 Counters", "type": "main", "index": 0 }]]
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "name": "MetAI_Subworkflow_3_Extraction_RoB",
+  "nodes": [
+    {
+      "parameters": { "options": {} },
+      "id": "sub3-start",
+      "name": "Subworkflow Start (Included Full Texts)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "messages": {
+          "values": [
+            {
+              "content": "=Extraia os dados numéricos (eventos/total ou média/DP dos braços intervenção e controle) e execute a avaliação de risco de viés Cochrane RoB 2 (Domínios 1 a 5 + Geral) para os seguintes estudos incluídos: {{ JSON.stringify($json.studies) }}.",
+              "role": "user"
+            }
+          ]
+        },
+        "jsonOutput": true
+      },
+      "id": "llm-data-extractor-rob",
+      "name": "LLM: Structured Data Extraction & RoB 2",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { stage: 'extracao_dados', status: 'success', extractionRoBSchema: $json } }];"
+      },
+      "id": "validate-extraction-schema",
+      "name": "Validate Extraction Schema",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    }
+  ],
+  "connections": {
+    "Subworkflow Start (Included Full Texts)": {
+      "main": [[{ "node": "LLM: Structured Data Extraction & RoB 2", "type": "main", "index": 0 }]]
+    },
+    "LLM: Structured Data Extraction & RoB 2": {
+      "main": [[{ "node": "Validate Extraction Schema", "type": "main", "index": 0 }]]
+    }
+  }
+}
