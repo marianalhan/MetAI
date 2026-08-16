@@ -1,39 +1,50 @@
-# dependencies
+# Dependencies
 /node_modules
+node_modules/
 /.pnp
 .pnp.js
 .yarn/install-state.gz
+.pnpm-store/
 
-# testing
+# Testing
 /coverage
 
-# next.js
+# Next.js
 /.next/
+.next/
 /out/
+out/
 
-# production
+# Build output
 /build
+build/
+dist/
 
-# misc
+# Misc
 .DS_Store
 *.pem
+.idea/
+.vscode/
 
-# debug logs
+# Logs
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
 
-# local env files
+# Environment
 .env*.local
 .env
+.env.*
+!.env.example
 
-# vercel
+# Vercel
 .vercel
 
-# typescript
+# TypeScript
 *.tsbuildinfo
 next-env.d.ts
 
-# local gh binary
+# Local tools
 /.gh-bin/
-
