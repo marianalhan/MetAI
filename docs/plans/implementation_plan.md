@@ -21,7 +21,7 @@ Estes itens serão mapeados no `.tasks.html` para o futuro, mas não bloquearão
 ### 1. Documentação e Visão Comercial
 - Criar o arquivo `.tasks.html` estático na raiz do repositório contendo todo o roadmap, backlog e tracking do projeto.
 
-#### [NEW] [`.tasks.html`](file:///Users/marianahan/.gemini/antigravity-ide/scratch/metaflow/.tasks.html)
+#### [NEW] [`.tasks.html`](../../.tasks.html)
 
 ---
 
@@ -29,8 +29,8 @@ Estes itens serão mapeados no `.tasks.html` para o futuro, mas não bloquearão
 - Atualizar o banco de dados (Supabase) para incluir os níveis de assinatura (Free/Premium).
 - Criar a base do ERP administrativo para controle interno do MetaFlow.
 
-#### [NEW] [`supabase/migrations/005_subscription_and_erp.sql`](file:///Users/marianahan/.gemini/antigravity-ide/scratch/metaflow/supabase/migrations/005_subscription_and_erp.sql)
-#### [NEW] Rotas do Admin ERP em `src/app/(admin)/...`
+#### [NEW] [`supabase/migrations/20260819_agent_pipeline.sql`](../../supabase/migrations/20260819_agent_pipeline.sql)
+#### [NEW] Rotas do Admin ERP em `src/app/admin/...`
 #### [MODIFY] Bloqueio dos módulos M4+ para usuários Free.
 
 ---
@@ -38,7 +38,7 @@ Estes itens serão mapeados no `.tasks.html` para o futuro, mas não bloquearão
 ### 3. Integração do Resend (E-mails)
 - Configuração do Resend para envio de e-mails transacionais (boas-vindas, segurança, alertas).
 
-#### [NEW] [`src/lib/email.ts`](file:///Users/marianahan/.gemini/antigravity-ide/scratch/metaflow/src/lib/email.ts)
+#### [NEW] [`src/lib/email.ts`](../../src/lib/email.ts)
 
 ---
 
@@ -47,7 +47,7 @@ Estes itens serão mapeados no `.tasks.html` para o futuro, mas não bloquearão
 - Este endpoint retornará os manifestos de Tools e Prompts da plataforma.
 - A plataforma **não** realizará chamadas de inferência (GPT/Claude), apenas disponibilizará as capacidades via protocolo MCP.
 
-#### [NEW] [`src/app/api/mcp/route.ts`](file:///Users/marianahan/.gemini/antigravity-ide/scratch/metaflow/src/app/api/mcp/route.ts)
+#### [NEW] [`src/app/api/mcp/route.ts`](../../src/app/api/mcp/route.ts)
 #### [NEW] Criação de sistema de Background Workers nativo (para tarefas pesadas).
 
 ---
@@ -56,7 +56,7 @@ Estes itens serão mapeados no `.tasks.html` para o futuro, mas não bloquearão
 - Mudança total da interface atual para um design esteticamente superior (Premium) e focado na usabilidade do processo de Meta-análise.
 - Os módulos continuarão sendo apresentados passo-a-passo.
 
-#### [MODIFY] Páginas e componentes em `src/app/(dashboard)/` e `src/app/(marketing)/`.
+#### [MODIFY] Páginas e componentes em `src/app/` e `src/components/`.
 
 ---
 
@@ -64,7 +64,7 @@ Estes itens serão mapeados no `.tasks.html` para o futuro, mas não bloquearão
 - Configuração de Rate Limit e testes com foco nas rotas de Autenticação (Login) e segurança do banco de dados (RLS Policies).
 - Uso do "Database Advisor" do Supabase para relatórios de auditoria e mitigação de brechas.
 
-#### [MODIFY] [`supabase/migrations/006_rls_security_hardening.sql`](file:///Users/marianahan/.gemini/antigravity-ide/scratch/metaflow/supabase/migrations/006_rls_security_hardening.sql)
+#### [NEW] [`src/lib/rate-limit.ts`](../../src/lib/rate-limit.ts)
 #### [NEW] Middleware de Rate Limiting para rotas sensíveis.
 
 ## Verification Plan
