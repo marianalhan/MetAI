@@ -1,11 +1,13 @@
 {
   "name": "MetAI - Master Multi-Agent Pipeline & Subworkflows",
+  "id": "metai-master-agent-pipeline",
+  "active": false,
   "nodes": [
     {
       "parameters": {
         "httpMethod": "POST",
         "path": "metai-agent-trigger",
-        "responseMode": "responseNode",
+        "responseMode": "lastNode",
         "options": {}
       },
       "id": "webhook-master-trigger",
@@ -161,6 +163,13 @@
     },
     "Single Stage vs Full Auto-Pilot": {
       "main": [
+        [
+          {
+            "node": "Agent 1: PICO & Search Strategy (MeSH)",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Agent 1: PICO & Search Strategy (MeSH)",

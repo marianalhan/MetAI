@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "validate:n8n": "node scripts/validate-n8n-workflow.mjs workflows/n8n-metai.json"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",

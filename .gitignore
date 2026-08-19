@@ -36,4 +36,5 @@ next-env.d.ts
 
 # local gh binary
 /.gh-bin/
-
+.n8n-test/
+.npm-cache/

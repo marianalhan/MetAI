@@ -1,11 +1,13 @@
 {
   "name": "MetAI_Master_Agent_Pipeline",
+  "id": "metai-master-subworkflow-pipeline",
+  "active": false,
   "nodes": [
     {
       "parameters": {
         "httpMethod": "POST",
         "path": "metai-agent-trigger",
-        "responseMode": "responseNode",
+        "responseMode": "lastNode",
         "options": {}
       },
       "id": "webhook-trigger",
@@ -115,6 +117,13 @@
     },
     "Switch Action (Stage vs Full)": {
       "main": [
+        [
+          {
+            "node": "Execute Subworkflow 1 (PICO/Search)",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Execute Subworkflow 1 (PICO/Search)",

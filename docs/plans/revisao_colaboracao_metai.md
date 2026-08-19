@@ -13,6 +13,7 @@ Este documento registra o estado verificado apos a sincronizacao feita pela cola
   - Nome: `MetAI - Master Multi-Agent Pipeline & Subworkflows`
   - Nodes: 9
   - Conexoes principais: 8
+- Em 2026-08-19, o arquivo `workflows/n8n-metai.json` foi corrigido e importado com sucesso via CLI do n8n em ambiente local isolado.
 - Existem no repo:
   - `.tasks.html`
   - `docs/PRINCIPLES.md`
@@ -70,9 +71,11 @@ O fix automatico sugerido pelo npm e `npm audit fix --force`, mas ele atualizari
 
 ## Pendencias explicitas
 
-1. Importar `workflows/n8n-metai.json` em uma instancia n8n real e validar nodes/credenciais.
-2. Documentar variaveis e credenciais necessarias para n8n sem incluir segredos.
-3. Revisar e adaptar documentos que ainda mencionam MetaFlow.
-4. Aplicar `supabase/migrations/20260819_rls_hardening.sql` em um projeto Supabase real e testar acesso por cliente, staff e admin.
-5. Planejar upgrade controlado do Next.js para resolver vulnerabilidades transitivas.
-6. Configurar CI para rodar `npm run build` em todo push/PR.
+1. Configurar as credenciais Gemini na instancia n8n real e associar aos quatro nodes de IA.
+2. Trocar `http://localhost:3000` pelas URLs acessiveis pela instancia n8n, se ela rodar fora da mesma maquina/container do app.
+3. Disparar um payload real no webhook `POST /webhook/metai-agent-trigger` e validar a execucao ponta a ponta ate o callback do MetAI.
+4. Documentar variaveis e credenciais necessarias para n8n sem incluir segredos.
+5. Revisar e adaptar documentos que ainda mencionam MetaFlow.
+6. Aplicar `supabase/migrations/20260819_rls_hardening.sql` em um projeto Supabase real e testar acesso por cliente, staff e admin.
+7. Planejar upgrade controlado do Next.js para resolver vulnerabilidades transitivas.
+8. Configurar CI para rodar `npm run build` e `npm run validate:n8n` em todo push/PR.
