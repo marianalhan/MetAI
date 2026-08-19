@@ -57,6 +57,8 @@ A migration `supabase/migrations/20260815_init.sql` habilita RLS, mas contem pol
 
 Antes de deploy publico, as policies precisam ser endurecidas e testadas com usuarios cliente, staff e admin.
 
+Atualizacao em 2026-08-19: foi adicionada a migration `supabase/migrations/20260819_rls_hardening.sql` para substituir as policies abertas por regras explicitas de cliente, staff e admin. Ainda falta aplicar em um projeto Supabase real e testar com usuarios de cada papel.
+
 ## Vulnerabilidades npm pendentes
 
 `npm install` reportou 3 vulnerabilidades high severity. `npm audit --omit=dev` aponta:
@@ -71,6 +73,6 @@ O fix automatico sugerido pelo npm e `npm audit fix --force`, mas ele atualizari
 1. Importar `workflows/n8n-metai.json` em uma instancia n8n real e validar nodes/credenciais.
 2. Documentar variaveis e credenciais necessarias para n8n sem incluir segredos.
 3. Revisar e adaptar documentos que ainda mencionam MetaFlow.
-4. Criar uma migration de hardening RLS antes de qualquer uso real com dados de clientes.
+4. Aplicar `supabase/migrations/20260819_rls_hardening.sql` em um projeto Supabase real e testar acesso por cliente, staff e admin.
 5. Planejar upgrade controlado do Next.js para resolver vulnerabilidades transitivas.
 6. Configurar CI para rodar `npm run build` em todo push/PR.
