@@ -1,0 +1,240 @@
+{
+  "name": "MetAI - Master Multi-Agent Pipeline & Subworkflows",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "metai-agent-trigger",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-master-trigger",
+      "name": "MetAI Webhook Trigger (Incoming)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [180, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.action }}",
+              "value2": "execute_stage"
+            }
+          ]
+        }
+      },
+      "id": "if-single-stage",
+      "name": "Single Stage vs Full Auto-Pilot",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [400, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemini-1.5-pro",
+        "messages": {
+          "values": [
+            {
+              "content": "=Você é um especialista em busca sistemática de literatura médica (PRISMA 2020 & Cochrane). Analise os dados PICO:\n- População: {{ $json.body.ticket.pico.population }}\n- Intervenção: {{ $json.body.ticket.pico.intervention }}\n- Comparador: {{ $json.body.ticket.pico.comparison }}\n- Desfecho: {{ $json.body.ticket.pico.outcome }}\n\nFormule a estratégia de busca booleana avançada com descritores MeSH/DeCS para PubMed e Embase, critérios de inclusão/exclusão e registro PROSPERO. Retorne estritamente no formato PicoProtocolSchema (JSON).",
+              "role": "user"
+            }
+          ]
+        },
+        "jsonOutput": true
+      },
+      "id": "sub1-pico-search",
+      "name": "Agent 1: PICO & Search Strategy (MeSH)",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [640, 180]
+    },
+    {
+      "parameters": {
+        "url": "=https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term={{ encodeURIComponent($node['Agent 1: PICO & Search Strategy (MeSH)'].json.searchStrategy?.pubmedQuery || 'randomized controlled trial') }}&retmode=json&retmax=50",
+        "options": {}
+      },
+      "id": "sub2-pubmed-fetch",
+      "name": "Agent 2: PubMed Harvester & Dedup Engine",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 180]
+    },
+    {
+      "parameters": {
+        "model": "gemini-1.5-pro",
+        "messages": {
+          "values": [
+            {
+              "content": "=Você é um revisor cego de triagem. Avalie os estudos recuperados contra os critérios I/E. Retorne a decisão (include/exclude), motivo padronizado de exclusão e contadores PRISMA 2020 conforme ScreeningResultsSchema.",
+              "role": "user"
+            }
+          ]
+        },
+        "jsonOutput": true
+      },
+      "id": "sub3-screening-prisma",
+      "name": "Agent 3: Screening & PRISMA 2020 Flow",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [1120, 180]
+    },
+    {
+      "parameters": {
+        "model": "gemini-1.5-pro",
+        "messages": {
+          "values": [
+            {
+              "content": "=Extraia a matriz 2x2 de eventos/total (ou médias/DP) dos estudos incluídos e realize a avaliação de risco de viés Cochrane RoB 2 (Domínios D1 a D5 e Julgamento Geral) conforme ExtractionRoBSchema.",
+              "role": "user"
+            }
+          ]
+        },
+        "jsonOutput": true
+      },
+      "id": "sub4-extraction-rob",
+      "name": "Agent 4: Data Extraction & Cochrane RoB 2",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [1360, 180]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3000/api/pipeline/r-engine",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"extractionData\": {{ JSON.stringify($json) }},\n  \"options\": {\n    \"effectMeasure\": \"OR\",\n    \"modelType\": \"random\"\n  }\n}",
+        "options": {}
+      },
+      "id": "sub5-r-engine",
+      "name": "Agent 5: Statistical Synthesis & R Engine",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1600, 180]
+    },
+    {
+      "parameters": {
+        "model": "gemini-1.5-pro",
+        "messages": {
+          "values": [
+            {
+              "content": "=Você é um Redator Médico Sênior. Redija o artigo científico IMRaD completo (Title, Abstract Estruturado, Introdução, Métodos, Resultados com Forest Plot, Discussão e Tabela GRADE de Certeza) conforme ManuscriptDraftSchema.",
+              "role": "user"
+            }
+          ]
+        },
+        "jsonOutput": true
+      },
+      "id": "sub6-manuscript-grade",
+      "name": "Agent 6: Manuscript & GRADE Drafting",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [1840, 180]
+    },
+    {
+      "parameters": {
+        "url": "={{ $node['MetAI Webhook Trigger (Incoming)'].json.body.callbackUrl || 'http://localhost:3000/api/pipeline/callback' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"ticketId\": \"{{ $node['MetAI Webhook Trigger (Incoming)'].json.body.ticket.id }}\",\n  \"status\": \"completed\",\n  \"executionTimestamp\": \"{{ new Date().toISOString() }}\",\n  \"results\": {{ JSON.stringify($json) }}\n}",
+        "options": {}
+      },
+      "id": "notify-metai-callback",
+      "name": "Notify MetAI Callback (Finished)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2080, 300]
+    }
+  ],
+  "connections": {
+    "MetAI Webhook Trigger (Incoming)": {
+      "main": [
+        [
+          {
+            "node": "Single Stage vs Full Auto-Pilot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Single Stage vs Full Auto-Pilot": {
+      "main": [
+        [
+          {
+            "node": "Agent 1: PICO & Search Strategy (MeSH)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 1: PICO & Search Strategy (MeSH)": {
+      "main": [
+        [
+          {
+            "node": "Agent 2: PubMed Harvester & Dedup Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 2: PubMed Harvester & Dedup Engine": {
+      "main": [
+        [
+          {
+            "node": "Agent 3: Screening & PRISMA 2020 Flow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 3: Screening & PRISMA 2020 Flow": {
+      "main": [
+        [
+          {
+            "node": "Agent 4: Data Extraction & Cochrane RoB 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 4: Data Extraction & Cochrane RoB 2": {
+      "main": [
+        [
+          {
+            "node": "Agent 5: Statistical Synthesis & R Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 5: Statistical Synthesis & R Engine": {
+      "main": [
+        [
+          {
+            "node": "Agent 6: Manuscript & GRADE Drafting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent 6: Manuscript & GRADE Drafting": {
+      "main": [
+        [
+          {
+            "node": "Notify MetAI Callback (Finished)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
