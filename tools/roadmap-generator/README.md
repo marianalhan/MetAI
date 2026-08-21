@@ -9,7 +9,7 @@ Kit portátil para entrevistar fundadores e transformar decisões de produto em 
 - `tasks.json`: backlog canônico, inclusive itens marcados como `not_applicable`.
 - `backlog.md`: visão pronta para revisão e criação de GitHub Issues.
 
-O catálogo contém tarefas universais e módulos condicionais. Tarefas específicas do domínio entram pelo `project-spec.json`; conteúdo específico do MetaFlow não faz parte do kit.
+O catálogo contém tarefas universais e módulos condicionais. Tarefas específicas do domínio entram pelo `project-spec.json`; conteúdo específico do MetAI não faz parte do kit.
 
 ## Uso com uma IA
 
@@ -43,7 +43,7 @@ Quando `tasks.json` já existe no diretório de saída, o gerador preserva o ID 
 ## Estrutura
 
 ```text
-saas-roadmap-generator/
+tools/roadmap-generator/
 ├── MASTER_PROMPT.md
 ├── INTERVIEW_PLAYBOOK.md
 ├── catalog/
@@ -64,4 +64,3 @@ saas-roadmap-generator/
 - Itens fora de escopo permanecem rastreáveis como `not_applicable`.
 - Dependências formam um DAG; ciclos invalidam o roadmap.
 - O estado compartilhado continua pertencendo ao sistema de gestão escolhido pela equipe.
-

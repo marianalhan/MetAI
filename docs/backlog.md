@@ -1,4 +1,6 @@
-# Backlog de rollout
+# Insumo temporário — readiness e rollout
+
+> **Não canônico:** este arquivo não é o backlog comercial nem determina o progresso do produto. Seus itens serão migrados para o futuro roadmap interativo e este arquivo será removido naquele PR.
 
 ## Bloqueadores externos
 
@@ -18,3 +20,10 @@
 - [ ] Um ciclo E2E interno sem dados identificáveis.
 - [ ] Retenção, backup e política de reatribuição aprovados.
 - [ ] Revisar o registro de código morto após pelo menos um ciclo estável.
+
+## Segurança a migrar
+
+- [ ] Validar em staging que JWT, RLS e papéis impedem acesso cross-tenant e escalada de privilégios.
+- [ ] Substituir rate limiting em memória por controle persistente ou equivalente antes de expor rotas sensíveis.
+- [ ] Validar autenticação bearer/OAuth do MCP, revogação e escopo de todas as ferramentas de escrita.
+- [ ] Sanitizar e tratar como não confiáveis textos e metadados extraídos de documentos enviados por clientes.

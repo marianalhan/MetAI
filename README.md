@@ -1,34 +1,41 @@
 # MetAI
 
-Repositorio inicial do projeto MetAI.
+MetAI é uma plataforma de captação, gestão da produção e entrega de revisões sistemáticas e meta-análises. O produto organiza pedidos, pagamentos, etapas científicas, revisões humanas, artefatos e auditoria; as ferramentas de assistência usadas pela equipe ficam fora do runtime público.
 
-## Como vamos trabalhar
+## Estado atual
 
-1. Definir o objetivo do produto em uma Issue inicial.
-2. Quebrar o trabalho em Issues pequenas, com escopo claro.
-3. Criar uma branch por mudanca: `feat/nome-curto`, `fix/nome-curto` ou `docs/nome-curto`.
-4. Abrir Pull Requests pequenos para revisao.
-5. Manter o `main` sempre funcional.
+O repositório contém um MVP funcional em consolidação. Ele compila e possui contratos automatizados para pagamento, atribuição, seis etapas científicas, revisão e entrega, mas ainda depende dos gates descritos em `docs/backlog.md` antes de ser considerado pronto para produção.
 
-## Primeiros alinhamentos
+## Arquitetura
 
-- Qual problema o MetAI resolve?
-- Quem sao os usuarios principais?
-- Qual sera a primeira versao pequena o bastante para validar a ideia?
-- Qual stack vamos usar?
-- Onde o projeto sera publicado?
+- Next.js 15 com App Router e TypeScript.
+- Supabase para banco, autenticação, RLS e armazenamento privado.
+- Asaas Checkout hospedado, com webhook como fonte de verdade do pagamento.
+- MCP autenticado para conectar os ambientes externos usados pela equipe.
+- Seis etapas científicas sequenciais, cada uma sujeita a aprovação humana.
+- Resend por outbox, ativado somente após provisionamento e domínio verificado.
 
-## Produto
+Decisões vigentes: [`ADR-002`](docs/architecture/ADR-002-multi-ai-scientific-production.md). O legado em quarentena está listado em [`dead-code-register.md`](docs/architecture/dead-code-register.md).
 
-- [Mapeamento de jornadas de usuario](docs/jornadas-usuarios.md)
-
-## Fluxo local
+## Desenvolvimento local
 
 ```bash
-git pull origin main
-git checkout -b feat/minha-mudanca
-# trabalhar, testar, commitar
-git push -u origin feat/minha-mudanca
+npm ci
+npm run dev
 ```
 
-Depois disso, abra um Pull Request no GitHub e peca revisao.
+Abra `http://localhost:3000`. Use `.env.example` como inventário de configuração e mantenha valores reais apenas em `.env.local`, que nunca deve ser versionado.
+
+## Verificação
+
+```bash
+npm test
+npm run typecheck
+npm run build
+```
+
+A ferramenta interna de planejamento fica em `tools/roadmap-generator` e tem testes próprios. Ela não representa o status real do produto e não gera o backlog do MetaAI automaticamente.
+
+## Colaboração
+
+Mudanças técnicas seguem Issue → branch → PR → checks → merge. Consulte [`CONTRIBUTING.md`](CONTRIBUTING.md). Conversas brutas de IAs, dados de clientes, segredos e arquivos de trabalho científico não pertencem ao GitHub.
