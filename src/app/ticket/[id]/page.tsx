@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useApp } from '@/lib/store';
 import SlaCountdown from '@/components/SlaCountdown';
+import { useProductionTickets } from '@/lib/production/useProductionTickets';
 import { 
   ArrowLeft, 
   Clock, 
@@ -27,12 +28,14 @@ import {
 export default function TicketDetailPage() {
   const params = useParams();
   const ticketId = params.id as string;
-  const { tickets, stages, addComment, currentUser } = useApp();
+  const { tickets: demoTickets, stages, addComment, currentUser } = useApp();
+  const production = useProductionTickets({ clientSafeProgress: true });
+  const tickets = production.configured ? production.tickets : process.env.NODE_ENV === 'development' ? demoTickets : [];
 
   const [commentInput, setCommentInput] = useState('');
   const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
 
-  const ticket = tickets.find((t) => t.id === ticketId) || tickets[0];
+  const ticket = tickets.find((t) => t.id === ticketId);
 
   if (!ticket) {
     return (

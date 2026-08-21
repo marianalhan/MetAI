@@ -1,6 +1,7 @@
 /**
  * MetAI Transactional Email Service
- * Supports: Resend, SendGrid, Amazon SES, or standard SMTP
+ * Resend adapter. Delivery is disabled until the Marketplace resource and a
+ * verified MetAI domain are provisioned; callers must keep the outbox pending.
  */
 
 import { Ticket, Deliverable } from '@/types';
@@ -22,17 +23,18 @@ export interface EmailSendResult {
  * Sends a transactional email using configured provider or logs in development
  */
 export async function sendEmail(payload: EmailPayload): Promise<EmailSendResult> {
-  const apiKey = process.env.RESEND_API_KEY || process.env.SENDGRID_API_KEY;
-  const fromEmail = payload.from || process.env.EMAIL_FROM || 'MetAI Scientific <contato@metai.com.br>';
-
-  // 1. Resend Provider
-  if (process.env.RESEND_API_KEY) {
-    try {
+  const enabled = process.env.METAI_EMAIL_DELIVERY_ENABLED === 'true';
+  const apiKey = process.env.RESEND_API_KEY;
+  const fromEmail = payload.from || process.env.RESEND_FROM_EMAIL;
+  if (!enabled || !apiKey || !fromEmail) {
+    return { success: false, error: 'Resend delivery is disabled; message remains in the delivery outbox.' };
+  }
+  try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${process.env.RESEND_API_KEY}`
+          'Authorization': `Bearer ${apiKey}`
         },
         body: JSON.stringify({
           from: fromEmail,
@@ -42,21 +44,12 @@ export async function sendEmail(payload: EmailPayload): Promise<EmailSendResult>
         })
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        return { success: true, messageId: data.id };
-      }
-    } catch (err: any) {
-      console.warn('[Email Send Error]', err);
-    }
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.id) return { success: true, messageId: data.id };
+      return { success: false, error: data?.message || `Resend returned HTTP ${res.status}` };
+  } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Unknown Resend error' };
   }
-
-  // 2. Development / Fallback Logger
-  console.log(`[EMAIL DISPATCH SIMULATION] -> To: ${payload.to} | Subject: ${payload.subject}`);
-  return {
-    success: true,
-    messageId: `sim-mail-${Date.now()}`
-  };
 }
 
 /**
@@ -78,7 +71,7 @@ export async function sendOrderConfirmationEmail(ticket: Ticket): Promise<EmailS
       </div>
 
       <p style="font-size: 13px; color: #cbd5e1;">Acompanhe o status e baixe os relatórios parciais em tempo real no seu portal:</p>
-      <a href="http://localhost:3000/ticket/${ticket.id}" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; font-size: 14px; margin-top: 8px;">Acessar Sala do Projeto</a>
+      <a href="${process.env.NEXT_PUBLIC_APP_URL}/ticket/${ticket.id}" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; font-size: 14px; margin-top: 8px;">Acessar Sala do Projeto</a>
     </div>
   `;
 
@@ -103,7 +96,7 @@ export async function sendDeliverableNotification(ticket: Ticket, deliverable: D
         <p style="margin: 4px 0; font-size: 12px; color: #94a3b8;">Tamanho: ${deliverable.fileSize} • Tipo: ${deliverable.type}</p>
       </div>
 
-      <a href="http://localhost:3000/ticket/${ticket.id}" style="display: inline-block; background: #059669; color: #ffffff; text-decoration: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; font-size: 13px;">Visualizar e Baixar Arquivo</a>
+      <a href="${process.env.NEXT_PUBLIC_APP_URL}/ticket/${ticket.id}" style="display: inline-block; background: #059669; color: #ffffff; text-decoration: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; font-size: 13px;">Visualizar e Baixar Arquivo</a>
     </div>
   `;
 

@@ -365,7 +365,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [role, setRole] = useState<Role>('client');
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [tickets, setTickets] = useState<Ticket[]>(INITIAL_TICKETS);
+  const [tickets, setTickets] = useState<Ticket[]>(() => process.env.NODE_ENV === 'development' ? INITIAL_TICKETS : []);
   const [stages, setStages] = useState<PipelineStage[]>(INITIAL_STAGES);
 
   // Load from localStorage if present
@@ -378,7 +378,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (storedCart) setCart(JSON.parse(storedCart));
 
       const storedTickets = localStorage.getItem('metai_tickets');
-      if (storedTickets) setTickets(JSON.parse(storedTickets));
+      if (process.env.NODE_ENV === 'development' && storedTickets) setTickets(JSON.parse(storedTickets));
 
       const storedStages = localStorage.getItem('metai_stages');
       if (storedStages) setStages(JSON.parse(storedStages));

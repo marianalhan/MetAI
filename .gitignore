@@ -38,3 +38,5 @@ next-env.d.ts
 /.gh-bin/
 .n8n-test/
 .npm-cache/
+.env*
+.metai-work/
