@@ -1,164 +1,113 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { 
-  SCIENTIFIC_AGENT_BLUEPRINT, 
-  calculateMetaAnalysis, 
-  generateAuditRScript, 
-  generateAuditRmd, 
-  generateForestPlotSvg,
-  runPipelineStage,
-  runFullAutoPilotPipeline,
-  initializeTicketPipeline
-} from '@/pipeline';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { z } from 'zod';
+import { authenticateProductionRequest, ProductionAuthError, type ProductionPrincipal } from '@/lib/production/auth';
+import { sourceIdentifierSchema, stageKeySchema } from '@/lib/production/schemas';
+import {
+  claimNextOrder, confirmDelivery, createArtifactUpload, finalizeArtifact, getMyActiveOrder,
+  getOrderContext, listReadyOrders, releaseOrder, reviewStage, saveStageDraft, startStage,
+} from '@/lib/production/service';
 
-export async function POST(request: NextRequest) {
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+
+const result = (value: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(value, null, 2) }] });
+
+function createServer(principal: ProductionPrincipal) {
+  const server = new McpServer({ name: 'metai-production', version: '1.0.0' }, {
+    instructions: 'Use uma ferramenta por vez. Não inicie uma etapa antes da aprovação da anterior. Nunca invente fontes ou números. Aprovação, liberação e entrega exigem confirmação humana explícita.',
+  });
+
+  server.registerTool('metai_list_ready_orders', {
+    title: 'Listar pedidos pagos disponíveis', description: 'Lista a fila elegível sem reservar um pedido.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => result(await listReadyOrders(principal)));
+  server.registerTool('metai_get_my_active_order', {
+    title: 'Obter minha atribuição ativa', description: 'Retoma o pedido persistente já atribuído ao funcionário.',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async () => result(await getMyActiveOrder(principal)));
+  server.registerTool('metai_claim_next_order', {
+    title: 'Reservar próximo pedido', description: 'Reserva atomicamente o próximo pedido pago disponível.',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  }, async () => result(await claimNextOrder(principal)));
+  server.registerTool('metai_get_order_context', {
+    title: 'Carregar contexto do pedido', description: 'Carrega PICO, anexos, execução, etapas, artefatos e auditoria.',
+    inputSchema: { ticket_id: z.string().uuid() }, annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ ticket_id }) => result(await getOrderContext(principal, ticket_id)));
+  server.registerTool('metai_start_stage', {
+    title: 'Iniciar etapa científica', description: 'Inicia somente a próxima etapa permitida da execução atribuída.',
+    inputSchema: { ticket_id: z.string().uuid(), stage_key: stageKeySchema }, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, async ({ ticket_id, stage_key }) => result(await startStage(principal, ticket_id, stage_key)));
+  server.registerTool('metai_save_stage_draft', {
+    title: 'Salvar rascunho validado', description: 'Valida o envelope JSON e registra o rascunho para revisão humana.',
+    inputSchema: {
+      ticket_id: z.string().uuid(), stage_run_id: z.string().uuid(), stage_key: stageKeySchema,
+      summary: z.string().min(20).max(8000),
+      output: z.object({ schema_version: z.string().min(1), source_registry: z.array(sourceIdentifierSchema) }).passthrough(),
+    }, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, async (input) => result(await saveStageDraft(principal, input)));
+  server.registerTool('metai_review_stage', {
+    title: 'Revisar etapa', description: 'Aprova ou solicita alterações. Exige confirmação explícita do funcionário.',
+    inputSchema: { stage_run_id: z.string().uuid(), decision: z.enum(['approved', 'changes_requested']), note: z.string().max(8000).optional(), confirmation: z.literal(true) },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+  }, async ({ stage_run_id, decision, note }) => result(await reviewStage(principal, stage_run_id, decision, note)));
+  server.registerTool('metai_create_artifact_upload', {
+    title: 'Criar upload assinado', description: 'Cria um destino privado e temporário no Supabase Storage.',
+    inputSchema: { ticket_id: z.string().uuid(), stage_key: stageKeySchema, name: z.string().min(1).max(200), mime_type: z.string().min(3).max(200), artifact_type: z.enum(['protocol','extraction_sheet','forest_plot','manuscript_docx','manuscript_pdf','prisma_flowchart']) },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, async ({ ticket_id, stage_key, name, mime_type, artifact_type }) => result(await createArtifactUpload(principal, ticket_id, stage_key, name, mime_type, artifact_type)));
+  server.registerTool('metai_finalize_artifact', {
+    title: 'Finalizar artefato', description: 'Baixa o objeto privado, verifica SHA-256/tamanho e fecha o upload.',
+    inputSchema: { deliverable_id: z.string().uuid(), sha256: z.string().regex(/^[a-fA-F0-9]{64}$/), size_bytes: z.number().int().positive().max(100_000_000) },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  }, async ({ deliverable_id, sha256, size_bytes }) => result(await finalizeArtifact(principal, deliverable_id, sha256, size_bytes)));
+  server.registerTool('metai_release_order', {
+    title: 'Liberar pedido', description: 'Remove a atribuição persistente. Exige motivo e confirmação explícita.',
+    inputSchema: { ticket_id: z.string().uuid(), reason: z.string().min(8).max(2000), confirmation: z.literal(true) },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+  }, async ({ ticket_id, reason }) => result(await releaseOrder(principal, ticket_id, reason)));
+  server.registerTool('metai_confirm_delivery', {
+    title: 'Confirmar entrega final', description: 'Publica artefatos aprovados, entrega o pedido e cria a outbox idempotente de e-mail.',
+    inputSchema: { ticket_id: z.string().uuid(), confirmation: z.literal(true) },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  }, async ({ ticket_id, confirmation }) => result(await confirmDelivery(principal, ticket_id, confirmation)));
+  return server;
+}
+
+function unauthorized(error: ProductionAuthError) {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  return Response.json({ error: error.message }, {
+    status: error.status,
+    headers: { 'WWW-Authenticate': `Bearer resource_metadata="${appUrl}/.well-known/oauth-protected-resource"` },
+  });
+}
+
+async function handle(request: Request) {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders() });
   try {
-    const body = await request.json();
-    const { method, params = {}, id = 1 } = body;
-
-    // MCP JSON-RPC Method Handling
-    switch (method) {
-      // 1. List Available Tools
-      case 'tools/list': {
-        return NextResponse.json({
-          jsonrpc: '2.0',
-          id,
-          result: {
-            tools: [
-              {
-                name: 'metai_list_agents',
-                description: 'Lists all 6 specialized scientific meta-analysis agents with their roles, schemas and prompts.',
-                inputSchema: { type: 'object', properties: {} }
-              },
-              {
-                name: 'metai_execute_stage',
-                description: 'Executes a specific pipeline stage (PICO, Harvester, Screening, Extraction, Statistical R, Manuscript) for a ticket.',
-                inputSchema: {
-                  type: 'object',
-                  required: ['ticket', 'stageKey'],
-                  properties: {
-                    ticket: { type: 'object', description: 'The ticket object' },
-                    stageKey: { 
-                      type: 'string', 
-                      enum: ['pico_search', 'harvest_dedup', 'screening', 'extraction_rob', 'statistical', 'manuscript'] 
-                    }
-                  }
-                }
-              },
-              {
-                name: 'metai_run_r_synthesis',
-                description: 'Runs auditable statistical meta-analysis in R (meta/metafor) and outputs effect sizes, I2, Cochran Q and Forest Plot SVG.',
-                inputSchema: {
-                  type: 'object',
-                  required: ['studies'],
-                  properties: {
-                    studies: { type: 'array', description: 'List of extracted studies with dichotomous or continuous data' },
-                    options: { type: 'object', properties: { effectMeasure: { type: 'string' }, modelType: { type: 'string' } } }
-                  }
-                }
-              }
-            ]
-          }
-        });
-      }
-
-      // 2. Call Tool
-      case 'tools/call': {
-        const { name, arguments: args } = params;
-
-        if (name === 'metai_list_agents') {
-          return NextResponse.json({
-            jsonrpc: '2.0',
-            id,
-            result: {
-              content: [
-                {
-                  type: 'text',
-                  text: JSON.stringify(SCIENTIFIC_AGENT_BLUEPRINT, null, 2)
-                }
-              ]
-            }
-          });
-        }
-
-        if (name === 'metai_run_r_synthesis') {
-          const { studies, options = { effectMeasure: 'OR', modelType: 'random' } } = args;
-          const calc = calculateMetaAnalysis(studies, options);
-          const rScript = generateAuditRScript('Meta-Análise MCP', studies, options, calc);
-          const svg = generateForestPlotSvg({
-            timestamp: new Date().toISOString(),
-            outcomeName: 'Desfecho MCP',
-            effectMeasure: options.effectMeasure || 'OR',
-            modelType: options.modelType || 'random',
-            method: 'DerSimonian-Laird',
-            pooledEffect: calc.pooledEffect,
-            pooledCiLower: calc.pooledCiLower,
-            pooledCiUpper: calc.pooledCiUpper,
-            zValue: calc.zValue,
-            pValue: calc.pValue,
-            studyPoints: calc.studyPoints,
-            heterogeneity: calc.heterogeneity,
-            publicationBias: calc.publicationBias,
-            generatedRScript: rScript,
-            generatedRmdScript: '',
-            version: '1.0.0'
-          });
-
-          return NextResponse.json({
-            jsonrpc: '2.0',
-            id,
-            result: {
-              content: [
-                {
-                  type: 'text',
-                  text: JSON.stringify({ calc, rScript, svgSummary: `${svg.length} bytes SVG generated` }, null, 2)
-                }
-              ]
-            }
-          });
-        }
-
-        if (name === 'metai_execute_stage') {
-          const { ticket, stageKey } = args;
-          const pipelineData = initializeTicketPipeline(ticket);
-          const { updatedPipeline, newDeliverables } = await runPipelineStage(ticket, pipelineData, stageKey);
-
-          return NextResponse.json({
-            jsonrpc: '2.0',
-            id,
-            result: {
-              content: [
-                {
-                  type: 'text',
-                  text: JSON.stringify({ updatedPipeline, newDeliverables }, null, 2)
-                }
-              ]
-            }
-          });
-        }
-
-        return NextResponse.json(
-          { jsonrpc: '2.0', id, error: { code: -32601, message: `Tool ${name} not found` } },
-          { status: 404 }
-        );
-      }
-
-      // Default info
-      default: {
-        return NextResponse.json({
-          jsonrpc: '2.0',
-          id,
-          result: {
-            server: 'MetAI MCP Server v1.0.0',
-            status: 'online',
-            supportedMethods: ['tools/list', 'tools/call']
-          }
-        });
-      }
-    }
-  } catch (error: any) {
-    return NextResponse.json(
-      { jsonrpc: '2.0', id: null, error: { code: -32603, message: error.message || 'Internal MCP Server Error' } },
-      { status: 500 }
-    );
+    const principal = await authenticateProductionRequest(request);
+    const server = createServer(principal);
+    const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+    await server.connect(transport);
+    const response = await transport.handleRequest(request, {
+      authInfo: { token: principal.accessToken, clientId: principal.user.id, scopes: ['openid', 'profile', 'email'] },
+    });
+    const headers = new Headers(response.headers);
+    Object.entries(corsHeaders()).forEach(([key, value]) => headers.set(key, value));
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  } catch (error) {
+    if (error instanceof ProductionAuthError) return unauthorized(error);
+    return Response.json({ jsonrpc: '2.0', error: { code: -32603, message: error instanceof Error ? error.message : 'Internal MCP error' }, id: null }, { status: 500 });
   }
 }
+
+function corsHeaders() {
+  return {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS',
+    'Access-Control-Allow-Headers': 'Authorization,Content-Type,Mcp-Session-Id,Mcp-Protocol-Version,Last-Event-ID',
+    'Access-Control-Expose-Headers': 'Mcp-Session-Id,Mcp-Protocol-Version',
+  };
+}
+
+export { handle as GET, handle as POST, handle as DELETE, handle as OPTIONS };

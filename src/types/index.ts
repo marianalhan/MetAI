@@ -1,6 +1,6 @@
-import type { TicketAgentPipelineData } from '@/pipeline/dispatcher/orchestrator';
-
 export type Role = 'client' | 'staff' | 'admin';
+export type WorkStatus = 'awaiting_payment' | 'ready_for_assignment' | 'in_progress' | 'awaiting_review' | 'ready_for_delivery' | 'delivered' | 'blocked' | 'cancelled';
+export type ScientificStageKey = 'pico_search' | 'harvest_dedup' | 'screening' | 'extraction_rob' | 'statistical' | 'manuscript';
 
 export interface UserProfile {
   id: string;
@@ -106,7 +106,7 @@ export interface Ticket {
   targetJournal?: string;
   desiredLanguage: 'pt-BR' | 'en-US' | 'es-ES';
   price: number;
-  paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
+  paymentStatus: 'pending' | 'paid' | 'overdue' | 'failed' | 'refunded' | 'disputed' | 'chargeback';
   paymentMethod: 'pix' | 'credit_card';
   installments?: number;
   currentStageId: StageId;
@@ -124,7 +124,13 @@ export interface Ticket {
   timeline: TicketTimelineEvent[];
   priority: 'normal' | 'high' | 'urgent';
   tags: string[];
-  agentPipelineData?: TicketAgentPipelineData;
+  workStatus?: WorkStatus;
+  currentStageKey?: ScientificStageKey;
+  approvedStageKey?: ScientificStageKey;
+  assignedAt?: string;
+  deliveredAt?: string;
+  /** @deprecated Quarantined local shape retained only so legacy files compile. */
+  agentPipelineData?: any;
 }
 
 export interface CartItem {

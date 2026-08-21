@@ -3,53 +3,36 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useApp } from '@/lib/store';
-import { Ticket, PipelineStage, StageId } from '@/types';
+import { Ticket } from '@/types';
 import SlaCountdown from '@/components/SlaCountdown';
+import { CODEX_ASSIGNMENT_COMMAND } from '@/lib/production/constants';
+import { useProductionTickets } from '@/lib/production/useProductionTickets';
 import { 
   Kanban, 
-  Plus, 
-  ArrowRight, 
-  ArrowLeft, 
   Search, 
-  Filter, 
-  FileSpreadsheet, 
-  User, 
-  Shield, 
-  Upload, 
   Clock, 
-  CheckCircle2, 
-  AlertTriangle, 
-  MoreVertical, 
   X, 
-  Sparkles, 
-  BarChart3, 
   FileText, 
-  Send, 
   Sliders, 
   Trash2,
   Bot,
-  Zap
+  Copy,
+  Check
 } from 'lucide-react';
-import { AgentOrchestratorModal } from '@/components/AgentOrchestratorModal';
 
 export default function AdminKanbanPage() {
   const { 
-    tickets, 
+    tickets: demoTickets,
     stages, 
-    updateTicketStage, 
-    assignStaff, 
-    addDeliverable, 
-    addComment, 
     addCustomStage, 
     deleteStage,
-    updateTicketAgentPipeline,
-    currentUser 
   } = useApp();
+  const production = useProductionTickets();
+  const tickets = production.configured ? production.tickets : process.env.NODE_ENV === 'development' ? demoTickets : [];
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedSpecialty, setSelectedSpecialty] = useState('all');
   const [activeTicket, setActiveTicket] = useState<Ticket | null>(null);
-  const [orchestratorTicket, setOrchestratorTicket] = useState<Ticket | null>(null);
+  const [copiedTicketId, setCopiedTicketId] = useState<string | null>(null);
   const [isCustomStageModalOpen, setIsCustomStageModalOpen] = useState(false);
 
   // New stage form state
@@ -58,14 +41,7 @@ export default function AdminKanbanPage() {
   const [newStageDay, setNewStageDay] = useState(3);
   const [newStageColor, setNewStageColor] = useState('#8b5cf6');
 
-  // File upload form state inside modal
-  const [newFileName, setNewFileName] = useState('');
-  const [newFileType, setNewFileType] = useState<'protocol' | 'extraction_sheet' | 'forest_plot' | 'manuscript_docx' | 'manuscript_pdf'>('forest_plot');
-  const [modalComment, setModalComment] = useState('');
-  const [uploadSuccess, setUploadSuccess] = useState(false);
-
   // Metrics
-  const totalTickets = tickets.length;
   const activeCount = tickets.filter((t) => t.currentStageId !== 'entregue').length;
   const deliveredCount = tickets.filter((t) => t.currentStageId === 'entregue').length;
   const totalRevenue = tickets.reduce((acc, t) => acc + (t.price || 0), 0);
@@ -77,8 +53,7 @@ export default function AdminKanbanPage() {
       ticket.clientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       ticket.topicTitle.toLowerCase().includes(searchTerm.toLowerCase()) ||
       ticket.specialty.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesSpecialty = selectedSpecialty === 'all' || ticket.specialty === selectedSpecialty;
-    return matchesSearch && matchesSpecialty;
+    return matchesSearch;
   });
 
   const handleCreateStage = (e: React.FormEvent) => {
@@ -98,45 +73,17 @@ export default function AdminKanbanPage() {
     setIsCustomStageModalOpen(false);
   };
 
-  const handleUploadDeliverable = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeTicket || !newFileName.trim()) return;
-
-    const fileExt = newFileType === 'forest_plot' ? '.png' : newFileType === 'extraction_sheet' ? '.xlsx' : newFileType === 'manuscript_docx' ? '.docx' : '.pdf';
-    const finalName = newFileName.includes('.') ? newFileName : `${newFileName}${fileExt}`;
-
-    addDeliverable(activeTicket.id, {
-      name: finalName,
-      type: newFileType,
-      fileUrl: '#',
-      fileSize: '2.5 MB',
-      uploadedBy: currentUser.name,
-    });
-
-    setUploadSuccess(true);
-    setNewFileName('');
-    setTimeout(() => setUploadSuccess(false), 3000);
-
-    // Refresh active ticket reference
-    const updated = tickets.find((t) => t.id === activeTicket.id);
-    if (updated) setActiveTicket(updated);
-  };
-
-  const handleSendModalComment = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeTicket || !modalComment.trim()) return;
-
-    addComment(activeTicket.id, modalComment.trim());
-    setModalComment('');
-
-    const updated = tickets.find((t) => t.id === activeTicket.id);
-    if (updated) setActiveTicket(updated);
-  };
+  async function copyCodexCommand(ticketId: string) {
+    await navigator.clipboard.writeText(CODEX_ASSIGNMENT_COMMAND);
+    setCopiedTicketId(ticketId);
+    window.setTimeout(() => setCopiedTicketId(null), 2500);
+  }
 
   return (
     <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       
       {/* 📊 Top Metrics Bar */}
+      {production.error ? <div className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">Falha ao carregar a fila real: {production.error}</div> : null}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
@@ -186,7 +133,7 @@ export default function AdminKanbanPage() {
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Arraste ou avance os tickets entre as etapas científicas de PRISMA, extração e Forest Plots.
+            Acompanhe atribuição e revisão. As transições são derivadas da produção registrada pelo Codex.
           </p>
         </div>
 
@@ -313,51 +260,18 @@ export default function AdminKanbanPage() {
                           </span>
                         </div>
 
-                        {/* Direct Agent Orchestrator Button */}
+                        {/* Codex handoff: this UI never executes scientific agents. */}
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setOrchestratorTicket(ticket);
+                            void copyCodexCommand(ticket.id);
                           }}
-                          className="w-full py-1.5 px-2.5 rounded-xl bg-slate-900 hover:bg-gradient-to-r hover:from-cyan-600 hover:to-blue-600 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm group/btn cursor-pointer"
+                          className="w-full py-2 px-2.5 rounded-xl bg-slate-900 hover:bg-blue-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer"
                         >
-                          <Bot className="w-3.5 h-3.5 text-cyan-400 group-hover/btn:text-white" />
-                          <span>Orquestrar Agentes (IA & R)</span>
+                          {copiedTicketId === ticket.id ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5 text-cyan-300" />}
+                          <span>{copiedTicketId === ticket.id ? 'Comando copiado' : 'Copiar comando para o Codex'}</span>
                         </button>
-
-                        {/* Fast Column Shift Buttons */}
-                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-1">
-                          {stageIndex > 0 ? (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                updateTicketStage(ticket.id, stages[stageIndex - 1].id);
-                              }}
-                              className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center gap-1"
-                              title="Voltar etapa"
-                            >
-                              <ArrowLeft className="w-3 h-3" />
-                              <span>Voltar</span>
-                            </button>
-                          ) : <div />}
-
-                          {stageIndex < stages.length - 1 && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                updateTicketStage(ticket.id, stages[stageIndex + 1].id);
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold flex items-center gap-1 shadow-sm"
-                              title="Avançar etapa"
-                            >
-                              <span>Avançar</span>
-                              <ArrowRight className="w-3 h-3" />
-                            </button>
-                          )}
-                        </div>
                       </div>
                     );
                   })
@@ -400,43 +314,36 @@ export default function AdminKanbanPage() {
               </button>
             </div>
 
-            {/* AI Agent Orchestration Callout */}
+            {/* Read-only production handoff */}
             <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex flex-wrap items-center justify-between gap-3 shadow-lg">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center">
                   <Bot className="w-5 h-5 text-cyan-400" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold">Produção Automatizada com Agentes & R</h3>
-                  <p className="text-xs text-slate-300">Execute os 6 agentes científicos, edite schemas JSON e audite scripts R com Forest Plot.</p>
+                  <h3 className="text-sm font-bold">Produção científica operada no Codex</h3>
+                  <p className="text-xs text-slate-300">Este inspetor é somente leitura. Etapas e artefatos são registrados pelo MCP após revisão humana.</p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setOrchestratorTicket(activeTicket);
-                }}
+                onClick={() => void copyCodexCommand(activeTicket.id)}
                 className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs flex items-center gap-2 shadow-md cursor-pointer transition-all"
               >
-                <Zap className="w-4 h-4 text-amber-300 fill-amber-300" />
-                <span>Abrir Console de Agentes</span>
+                {copiedTicketId === activeTicket.id ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4" />}
+                <span>{copiedTicketId === activeTicket.id ? 'Comando copiado' : 'Copiar comando do Codex'}</span>
               </button>
             </div>
 
-            {/* Quick Stage Selector in Modal */}
+            {/* Read-only stage inspector */}
             <div className="space-y-2">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Mudar Etapa Atual no Pipeline:
+                Etapa registrada no pedido:
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {stages.map((st) => (
-                  <button
+                  <div
                     key={st.id}
-                    type="button"
-                    onClick={() => {
-                      updateTicketStage(activeTicket.id, st.id);
-                      setActiveTicket({ ...activeTicket, currentStageId: st.id });
-                    }}
                     className={`px-3 py-2 rounded-xl text-xs font-bold transition-all border text-left ${
                       activeTicket.currentStageId === st.id
                         ? 'bg-blue-600 text-white border-blue-600 shadow-md'
@@ -444,61 +351,14 @@ export default function AdminKanbanPage() {
                     }`}
                   >
                     {st.name}
-                  </button>
+                  </div>
                 ))}
               </div>
             </div>
 
-            {/* Upload Deliverable File Box */}
-            <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 font-heading">
-                  <Upload className="w-4 h-4 text-emerald-600" />
-                  <span>Anexar Entregável Científico (Disponibilizar ao Cliente)</span>
-                </h3>
-                {uploadSuccess && (
-                  <span className="text-xs text-emerald-700 font-bold bg-emerald-100 px-2 py-0.5 rounded">
-                    Arquivo anexado com sucesso!
-                  </span>
-                )}
-              </div>
-
-              <form onSubmit={handleUploadDeliverable} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="sm:col-span-2">
-                  <input
-                    type="text"
-                    value={newFileName}
-                    onChange={(e) => setNewFileName(e.target.value)}
-                    placeholder="Nome do arquivo (ex: Forest_Plot_Mortalidade_Geral)"
-                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <select
-                    value={newFileType}
-                    onChange={(e) => setNewFileType(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="forest_plot">Forest Plot (.PNG 300DPI)</option>
-                    <option value="protocol">Protocolo PRISMA (.PDF)</option>
-                    <option value="extraction_sheet">Planilha Extração (.XLSX)</option>
-                    <option value="manuscript_docx">Manuscrito Final (.DOCX)</option>
-                    <option value="manuscript_pdf">Relatório Completo (.PDF)</option>
-                  </select>
-                </div>
-
-                <div className="sm:col-span-3">
-                  <button
-                    type="submit"
-                    className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Publicar Entregável no Portal do Cliente</span>
-                  </button>
-                </div>
-              </form>
+            <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200">
+              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Artefatos publicados</h3>
+              <p className="mt-2 text-xs text-slate-600">{activeTicket.deliverables.length} arquivo(s) visível(is). Uploads privados e rascunhos não aparecem neste inspetor legado.</p>
             </div>
 
             {/* PICO Scope Inspection */}
@@ -624,39 +484,6 @@ export default function AdminKanbanPage() {
           </div>
         </div>
       )}
-
-      {/* 🤖 MODAL: AGENT ORCHESTRATION CONSOLE */}
-      {orchestratorTicket && (
-        <AgentOrchestratorModal
-          isOpen={true}
-          onClose={() => setOrchestratorTicket(null)}
-          ticket={orchestratorTicket}
-          onUpdatePipeline={(updatedPipeline, newDeliverables) => {
-            updateTicketAgentPipeline(orchestratorTicket.id, updatedPipeline);
-            if (newDeliverables && newDeliverables.length > 0) {
-              newDeliverables.forEach(d => {
-                addDeliverable(orchestratorTicket.id, {
-                  name: d.name,
-                  type: d.type,
-                  fileUrl: d.fileUrl,
-                  fileSize: d.fileSize,
-                  uploadedBy: d.uploadedBy
-                });
-              });
-            }
-
-            // Sync activeTicket if open
-            if (activeTicket && activeTicket.id === orchestratorTicket.id) {
-              setActiveTicket(prev => prev ? {
-                ...prev,
-                agentPipelineData: updatedPipeline,
-                deliverables: newDeliverables ? [...prev.deliverables, ...newDeliverables] : prev.deliverables
-              } : null);
-            }
-          }}
-        />
-      )}
-
     </div>
   );
 }
