@@ -1,5 +1,7 @@
 # Mapeamento de jornadas de usuario
 
+> **Insumo temporário e não canônico:** o texto abaixo é uma hipótese histórica e não descreve integralmente o produto atual. Seus fluxos válidos serão consolidados no futuro roadmap interativo; este arquivo será removido naquele PR.
+
 Este documento parte do estado atual do repositorio: o projeto ainda nao tem produto, stack ou funcionalidades definidas. O mapeamento abaixo serve como hipotese inicial para alinhar escopo do MVP e orientar as primeiras Issues.
 
 ## Premissas iniciais

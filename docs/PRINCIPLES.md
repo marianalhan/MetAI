@@ -1,35 +1,33 @@
-# Determinism First, BYOC Second, API Last
+# Princípios do MetAI
 
-Toda feature do MetaFlow passa por uma escada de 3 níveis antes de virar código.
+## Evidência antes de plausibilidade
 
-## Nível 1 — Determinismo (first choice)
+Nenhum estudo, identificador, referência, número, efeito ou avaliação metodológica pode ser inventado. Ausência de evidência permanece registrada como ausência.
 
-A feature pode ser expressa como função matemática, lookup em banco, regra explícita publicada (GRADE algorithm, Cochrane handbook), ou template? Se sim, implementar em TypeScript puro.
+## Responsabilidade humana
 
-**Exemplos:** SoF Table, PRISMA Flow Diagram, Forest plot rendering, GRADE certainty algorithm, RoB traffic light visualization, Cohen Kappa calculator, R code generator (templates), Methods auto-drafting, Boolean string generator.
+Ferramentas externas podem organizar, sugerir, priorizar, extrair, conferir, calcular e auxiliar redação. Os autores continuam responsáveis pelas decisões científicas, aprovações e conteúdo entregue.
 
-## Nível 2 — BYOC Prompt Pack (default for true AI tasks)
+## Determinismo antes de geração
 
-A feature precisa de criatividade, geração de texto natural, conhecimento amplo da literatura, ou interpretação subjetiva? Se sim, e não for sensível a tempo, virar Prompt Pack. Usuário roda em sua própria conta Claude.
+Cálculos, regras publicadas, validações, transformações e geração de gráficos devem usar código reproduzível sempre que possível. Modelos de linguagem não substituem execução estatística.
 
-**Exemplos:** Title Generator, Existing Reviews Search, MeSH term suggester, Title/Abstract AI scoring, PDF extraction (texto livre), Discussion drafting, Research Question Polisher.
+## Proveniência e retomada
 
-## Nível 3 — API integration (last resort)
+Fontes e artefatos devem manter identificadores, versões e relação com a etapa que os produziu. Supabase/MCP são a fonte de verdade operacional; arquivos locais servem apenas como apoio.
 
-A feature precisa de IA em tempo real, com baixíssima latência, e o usuário não pode interromper o fluxo para ir ao Claude.ai? Apenas então, considerar API. Mesmo assim, oferecer fallback BYOC.
+## Revisão por etapa
 
-## Resultado da auditoria do PRD v1.0
+As seis etapas avançam sequencialmente. Cada rascunho é revisado por uma pessoa antes da próxima etapa. Julgamentos que exigem independência recebem consulta a outro sócio conforme o protocolo vigente.
 
-| Nível | Quantidade | Exemplos |
-|-------|-----------|---------|
-| 1 — Determinístico | 9 features | PRISMA Flow, Forest plot, GRADE, RoB, R codegen |
-| 2 — BYOC | 5 features | Title Generator, PROSPERO Draft, MeSH AI, Discussion AI |
-| 3 — API | 0 features | — |
+## Neutralidade de ferramenta
 
-## Por que isso importa
+O processo não depende de um único cliente ou modelo. Claude, Gemini/Antigravity e Codex obedecem ao mesmo contrato de escopo, evidência, permissões e handoff.
 
-1. **Custo zero real** — estudantes e residentes de LMICs usam Claude.ai gratuito. O produto permanece inclusivo.
-2. **Educação em prompt-engineering** — o usuário aprende a pedir ao Claude, não consome uma caixa preta.
-3. **Risco regulatório reduzido** — MetaFlow não intermedia IA em pesquisa biomédica. Auditoria fica com o usuário.
-4. **Resiliência** — se a Anthropic estiver instável, MetaFlow continua útil. A lógica determinística está no navegador.
-5. **Sem lock-in** — funciona com Claude, ChatGPT, Gemini ou qualquer LLM futuro.
+## Privacidade por padrão
+
+Dados de pedidos nunca entram no GitHub. A plataforma usa armazenamento privado, URLs assinadas, privilégios mínimos e auditoria de ações sensíveis.
+
+## Comunicação fiel
+
+O marketing apresenta o serviço científico sem depender de discurso sobre IA. Métodos e manuscritos descrevem de forma concisa e verdadeira as ferramentas materialmente usadas.

@@ -1,6 +1,13 @@
-# MetAI — protocolo de produção no Codex
+# MetAI — adaptador Codex
 
-Estas regras valem para toda conversa aberta neste repositório.
+Estas regras valem para toda conversa do Codex aberta neste repositório. O protocolo comum a Claude, Gemini/Antigravity e Codex está em `docs/ai/operating-protocol.md`; desenvolvimento também segue `CONTRIBUTING.md`.
+
+## Desenvolvimento
+
+- Trabalhe em branch e Issue/PR próprios; nunca faça push direto na `main`.
+- Publique no GitHub somente handoff limpo: estado, decisões, mudanças, evidências, riscos e próximo passo.
+- A tarefa técnica só termina depois do merge e dos checks.
+- Alterações de alto risco definidas em `CONTRIBUTING.md` são exclusivas de Leo.
 
 ## Segurança do workspace
 
@@ -17,7 +24,7 @@ Estas regras valem para toda conversa aberta neste repositório.
 - `required = true` só poderá ser avaliado para um endpoint HTTPS estável, monitorado e com fallback operacional, depois de um teste de inicialização com o endpoint indisponível.
 - Antes de alterar `.codex/config.toml`, execute `npm test`; há um contrato que impede MCP local obrigatório.
 
-## Comando de ativação
+## Comando de ativação científica no Codex
 
 Ao receber a frase **“Assuma o próximo pedido pago disponível e execute a esteira MetAI com revisão entre as etapas.”**:
 

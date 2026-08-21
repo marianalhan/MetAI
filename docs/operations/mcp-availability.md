@@ -1,12 +1,14 @@
-# Disponibilidade do MCP no Codex
+# Disponibilidade do MCP nos ambientes de IA
+
+O protocolo operacional é multi-IA. Claude, Gemini/Antigravity e Codex podem usar o mesmo endpoint e as mesmas permissões, respeitando a configuração e o mecanismo de autenticação de cada cliente.
 
 ## Incidente aprendido
 
-Com `.codex/config.toml` apontando para `http://localhost:3000/api/mcp` e `required = true`, o Codex tentou enviar `initialize` antes de criar a tarefa. Como a porta 3000 estava offline, a sessão inteira falhou. O efeito foi maior que a indisponibilidade das ferramentas: não era possível iniciar uma conversa nem acessar normalmente o trabalho do projeto.
+Com `.codex/config.toml` apontando para `http://localhost:3000/api/mcp` e `required = true`, o Codex tentou enviar `initialize` antes de criar a tarefa. Como a porta 3000 estava offline, a sessão inteira falhou. Esse incidente originou uma regra geral: uma integração local indisponível não pode bloquear o ambiente de trabalho.
 
 ## Regra permanente
 
-MCP local é opcional para o bootstrap do Codex:
+MCP local é opcional para o bootstrap de qualquer cliente. No Codex, a configuração de referência é:
 
 ```toml
 [mcp_servers.metai]

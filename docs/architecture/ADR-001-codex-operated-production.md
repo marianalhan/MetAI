@@ -1,6 +1,6 @@
 # ADR-001 — Produção científica operada pelo Codex
 
-- Status: aceita
+- Status: supersedida pela ADR-002
 - Data: 2026-08-19
 - Responsáveis: produto e operação científica MetAI
 

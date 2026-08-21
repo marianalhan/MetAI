@@ -28,7 +28,7 @@ Nenhum item desta lista deve ser excluído nesta rodada. `status` descreve a sit
 | `scripts/validate-n8n-workflow.mjs`, `legacy:validate:n8n` | Validador só do legado | testes MCP/integração | Necessário para inspeção histórica | Exclusão do n8n aprovada | Quarentena n8n |
 | `tickets.agent_pipeline_data` | JSON agregado conflita com histórico normalizado | `stage_runs` | Dados históricos | Export/migração concluídos | Banco supersedido, sem drop |
 | `agent_execution_logs` atual | Log preso a provider/model | `production_events` | Auditoria histórica | Política de retenção definida | Banco supersedido, sem drop |
-| `ARQUITETURA_AGENTES_E_OPCOES_DE_IA.md` e planos antigos | Descrevem runtime inválido | ADR-001 | Referências externas | Links atualizados | Documentação supersedida |
+| arquitetura de provedores e planos antigos, preservados no histórico Git | Descrevem runtime inválido | ADR-002 | Referências externas | Links atualizados | Documentação removida da árvore ativa |
 
 ## Preservado e reaproveitado
 
