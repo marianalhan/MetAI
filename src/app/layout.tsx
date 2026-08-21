@@ -25,7 +25,7 @@ export default function RootLayout({
             {children}
           </main>
           <Footer />
-          <RoleSwitcher />
+          {process.env.NODE_ENV === 'development' ? <RoleSwitcher /> : null}
         </AppProvider>
       </body>
     </html>

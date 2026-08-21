@@ -1,0 +1,18 @@
+[mcp_servers.metai]
+url = "http://localhost:3000/api/mcp"
+auth = "oauth"
+# Nunca tornar obrigatório enquanto a URL for localhost: o servidor web pode
+# estar desligado antes de o Codex conseguir abrir qualquer tarefa do projeto.
+required = false
+default_tools_approval_mode = "writes"
+startup_timeout_sec = 20
+tool_timeout_sec = 120
+
+[mcp_servers.metai.tools.metai_review_stage]
+approval_mode = "prompt"
+
+[mcp_servers.metai.tools.metai_release_order]
+approval_mode = "prompt"
+
+[mcp_servers.metai.tools.metai_confirm_delivery]
+approval_mode = "prompt"

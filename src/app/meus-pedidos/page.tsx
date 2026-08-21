@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useApp } from '@/lib/store';
+import { useProductionTickets } from '@/lib/production/useProductionTickets';
 import SlaCountdown from '@/components/SlaCountdown';
 import { 
   FileSpreadsheet, 
@@ -18,7 +19,9 @@ import {
 } from 'lucide-react';
 
 export default function MeusPedidosPage() {
-  const { tickets, stages, currentUser } = useApp();
+  const { tickets: demoTickets, stages, currentUser } = useApp();
+  const production = useProductionTickets({ clientSafeProgress: true });
+  const tickets = production.configured ? production.tickets : process.env.NODE_ENV === 'development' ? demoTickets : [];
 
   const userTickets = tickets; // Show all relevant tickets
 
