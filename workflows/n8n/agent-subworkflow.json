@@ -1,0 +1,76 @@
+{
+  "name": "SR Agent - validated task pattern",
+  "nodes": [
+    {
+      "parameters": {"path": "sr-agent-task", "httpMethod": "POST", "responseMode": "responseNode"},
+      "name": "Task Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Replace with AJV validation against the versioned envelope schema.\nconst x = $json;\nfor (const k of ['schema_version','task_id','project_id','workflow_stage','payload']) { if (!(k in x)) throw new Error(`Missing ${k}`); }\nreturn [{json:x}];"
+      },
+      "name": "Validate Envelope",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO task_lock(idempotency_key, task_id) VALUES ($1,$2) ON CONFLICT DO NOTHING RETURNING task_id;",
+        "options": {"queryReplacement": "={{ [$json.project_id + ':' + $json.workflow_stage + ':' + $json.task_id, $json.task_id] }}"}
+      },
+      "name": "Acquire Idempotency Lock",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [440, 0],
+      "credentials": {"postgres": {"id": "REPLACE_ME", "name": "SR PostgreSQL"}}
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AGENT_GATEWAY_URL + '/v1/tasks' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json) }}",
+        "options": {"timeout": 120000}
+      },
+      "name": "Call Agent Gateway",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Production: validate the response with AJV and execute deterministic scientific QC.\nconst r=$json;\nif (!['SUCCEEDED','NEEDS_HUMAN'].includes(r.status)) throw new Error('Unexpected status');\nif (r.status==='SUCCEEDED' && !Array.isArray(r.evidence)) throw new Error('Missing evidence');\nreturn [{json:r}];"
+      },
+      "name": "Validate Response and QC",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 0]
+    },
+    {
+      "parameters": {"respondWith": "json", "responseBody": "={{ $json }}"},
+      "name": "Return Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1100, 0]
+    }
+  ],
+  "connections": {
+    "Task Webhook": {"main": [[{"node": "Validate Envelope", "type": "main", "index": 0}]]},
+    "Validate Envelope": {"main": [[{"node": "Acquire Idempotency Lock", "type": "main", "index": 0}]]},
+    "Acquire Idempotency Lock": {"main": [[{"node": "Call Agent Gateway", "type": "main", "index": 0}]]},
+    "Call Agent Gateway": {"main": [[{"node": "Validate Response and QC", "type": "main", "index": 0}]]},
+    "Validate Response and QC": {"main": [[{"node": "Return Result", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1", "saveExecutionProgress": true},
+  "meta": {"templateCredsSetupCompleted": false},
+  "active": false,
+  "versionId": "00000000-0000-0000-0000-000000000001"
+}
+
