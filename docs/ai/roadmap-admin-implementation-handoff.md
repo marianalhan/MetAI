@@ -74,6 +74,7 @@ Formalizar os contratos que governam identidade administrativa, autorização gr
 17. Consolidado o backlog paralelo em `docs/ai/admin-parallel-backlog.md`, com trilhas A–G, ownership, dependências, branches/worktrees e critérios de integração.
 18. Integradas as trilhas de autenticação, persistência proposta, UX, adaptadores read-only e auditoria na branch base sem conflitos.
 19. Revisadas as migrations existentes e preparada a migration draft `supabase/migrations/20260822_admin_access_contract_draft.sql`, sem aplicação, usando Supabase Auth e membership administrativo separado do modelo legado.
+20. Executada validação controlada em `tests/controlled-read-sync.test.mjs`, conectando fixture read-only ao contrato de reconciliação sem rede, escrita ou dados de cliente.
 
 ### O que este gate deliberadamente não faz
 
@@ -103,6 +104,7 @@ Uma sincronização deve carregar `id`, `source`, `direction`, `state`, `idempot
 - [x] Backlog paralelo documentado sem sobreposição planejada de ownership.
 - [x] Trilhas independentes combinadas e verificadas na branch base.
 - [x] Migration draft de identidade, membership, papéis e auditoria preparada sem aplicação.
+- [x] Adaptador read-only validado em ambiente controlado contra o contrato de reconciliação.
 
 ### Decisões de Leo — revisão do gate
 
