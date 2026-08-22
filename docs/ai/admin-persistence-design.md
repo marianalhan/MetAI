@@ -1,8 +1,10 @@
 # Desenho de persistência administrativa
 
-Status: proposta, não aplicada.
+Status: proposta, não aplicada. Migration draft: `supabase/migrations/20260822_admin_access_contract_draft.sql`.
 
-Este documento traduz os contratos atuais em um schema lógico para revisão. Não contém migration executável, SQL aplicado ou conexão com Supabase.
+Este documento traduz os contratos atuais em um schema lógico para revisão. O SQL draft é revisável, mas não foi aplicado nem conectado ao Supabase.
+
+O draft foi preparado para Supabase Auth e mantém o acesso administrativo separado de `profiles.role`, que continua representando o modelo legado (`client`, `staff`, `admin`). O bootstrap inicial de Leo foi deliberadamente omitido e exige procedimento operador-only aprovado.
 
 ## Entidades
 

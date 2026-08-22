@@ -73,6 +73,7 @@ Formalizar os contratos que governam identidade administrativa, autorização gr
 16. Adicionados testes em `tests/admin-read-model.test.mjs` para ordenação determinística, membership ativo e visibilidade obrigatória de conflitos.
 17. Consolidado o backlog paralelo em `docs/ai/admin-parallel-backlog.md`, com trilhas A–G, ownership, dependências, branches/worktrees e critérios de integração.
 18. Integradas as trilhas de autenticação, persistência proposta, UX, adaptadores read-only e auditoria na branch base sem conflitos.
+19. Revisadas as migrations existentes e preparada a migration draft `supabase/migrations/20260822_admin_access_contract_draft.sql`, sem aplicação, usando Supabase Auth e membership administrativo separado do modelo legado.
 
 ### O que este gate deliberadamente não faz
 
@@ -101,6 +102,7 @@ Uma sincronização deve carregar `id`, `source`, `direction`, `state`, `idempot
 - [x] Nenhuma migration, RLS ou integração real introduzida.
 - [x] Backlog paralelo documentado sem sobreposição planejada de ownership.
 - [x] Trilhas independentes combinadas e verificadas na branch base.
+- [x] Migration draft de identidade, membership, papéis e auditoria preparada sem aplicação.
 
 ### Decisões de Leo — revisão do gate
 
