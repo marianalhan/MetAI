@@ -75,6 +75,7 @@ Formalizar os contratos que governam identidade administrativa, autorização gr
 18. Integradas as trilhas de autenticação, persistência proposta, UX, adaptadores read-only e auditoria na branch base sem conflitos.
 19. Revisadas as migrations existentes e preparada a migration draft `supabase/migrations/20260822_admin_access_contract_draft.sql`, sem aplicação, usando Supabase Auth e membership administrativo separado do modelo legado.
 20. Executada validação controlada em `tests/controlled-read-sync.test.mjs`, conectando fixture read-only ao contrato de reconciliação sem rede, escrita ou dados de cliente.
+21. Criado `src/lib/admin/supabase-auth-config.ts` para validar métodos de login e redirects do Supabase Auth em modo fail-closed, sem iniciar conexão.
 
 ### O que este gate deliberadamente não faz
 
