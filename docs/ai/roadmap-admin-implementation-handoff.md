@@ -43,19 +43,23 @@
 - Criadas rotas de estado vazio para Leads e clientes, Financeiro, Equipe e acessos, Auditoria e Configurações.
 - Operação científica marcada como consulta somente: removida a edição local de etapas e a criação/exclusão de colunas personalizadas do Kanban.
 - Nenhuma sincronização real, autenticação nova ou alteração de fonte de verdade foi simulada.
+- Criado contrato puro em `src/lib/roadmap/status.ts` para identidade de itens, estados técnicos, estados de sincronização e reconciliação idempotente.
+- A derivação técnica cobre merge com checks, reabertura, PR fechado sem merge, rollback, múltiplos PRs e dependências bloqueadas.
+- Tarefas não técnicas receberam workflow próprio, separado da derivação do GitHub.
 
 ## Evidências
 
 - `npm run typecheck`: aprovado.
-- `npm test`: 9/9 aprovados.
+- `npm test`: 14/14 aprovados.
 - `npm run build`: aprovado; rotas administrativas geradas sem erro de compilação.
 - `git diff --check`: aprovado.
+- GitHub: `git ls-remote` ainda falha por DNS; nenhuma Issue/PR remota foi criada.
 - Preview local: `/admin`, `/admin/roadmap`, `/admin/kanban` e os módulos administrativos carregaram em aba limpa; a falha de chunk observada em uma aba antiga foi resolvida reiniciando o servidor de desenvolvimento.
 
 ## Próximo passo
 
 - Criar Issue remota quando o GitHub estiver acessível.
 - Formalizar o contrato de autenticação, papéis granulares e gates de alto risco para revisão de Leo.
-- Definir os read models e contratos de sincronização GitHub/MetaAI antes de importar tarefas.
+- Persistir os read models no Supabase somente após aprovação do esquema, das políticas RLS e do contrato de reconciliação.
 - Conectar o estado científico somente leitura ao MCP, preservando os seis gates e as aprovações humanas.
 - Depois, propor migrations/RLS e integrações reais para revisão de Leo.
