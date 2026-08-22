@@ -72,6 +72,7 @@ Formalizar os contratos que governam identidade administrativa, autorização gr
 15. Criado `src/lib/admin/read-model.ts` com o envelope administrativo completo: acesso, módulos, sincronizações e auditoria, sem persistência.
 16. Adicionados testes em `tests/admin-read-model.test.mjs` para ordenação determinística, membership ativo e visibilidade obrigatória de conflitos.
 17. Consolidado o backlog paralelo em `docs/ai/admin-parallel-backlog.md`, com trilhas A–G, ownership, dependências, branches/worktrees e critérios de integração.
+18. Integradas as trilhas de autenticação, persistência proposta, UX, adaptadores read-only e auditoria na branch base sem conflitos.
 
 ### O que este gate deliberadamente não faz
 
@@ -99,6 +100,7 @@ Uma sincronização deve carregar `id`, `source`, `direction`, `state`, `idempot
 - [x] Read model administrativo completo, determinístico e independente de fornecedor.
 - [x] Nenhuma migration, RLS ou integração real introduzida.
 - [x] Backlog paralelo documentado sem sobreposição planejada de ownership.
+- [x] Trilhas independentes combinadas e verificadas na branch base.
 
 ### Decisões de Leo — revisão do gate
 
@@ -122,15 +124,15 @@ Esse contrato será desenhado no próximo passo, ainda sem migration, RLS ou con
 ## Evidências
 
 - `npm run typecheck`: aprovado.
-- `npm test`: 18/18 aprovados.
-- `npm run build`: aprovado; rotas administrativas geradas sem erro de compilação.
+- `npm test`: 33/33 aprovados.
+- `npm run build`: aprovado; rotas administrativas geradas sem erro de compilação após a integração das trilhas.
 - `git diff --check`: aprovado.
 - GitHub: `git ls-remote` ainda falha por DNS; nenhuma Issue/PR remota foi criada.
 - Preview local: `/admin`, `/admin/roadmap`, `/admin/kanban` e os módulos administrativos carregaram em aba limpa; a falha de chunk observada em uma aba antiga foi resolvida reiniciando o servidor de desenvolvimento.
 
 ## Estratégia de paralelismo e próximo gate
 
-O contrato de identidade, membership e read model foi implementado em modo puro e agora aguarda revisão humana de Leo. É apropriado avançar em paralelo em três trilhas, mantendo a ativação bloqueada até as aprovações correspondentes:
+Os contratos e as trilhas locais foram combinados na branch base e agora aguardam o gate de ativação controlada. É apropriado manter o desenho em paralelo, mantendo efeitos externos bloqueados até as aprovações correspondentes:
 
 - Trilha de contratos: refinar tipos, eventos, reconciliação e testes sem efeitos externos.
 - Trilha de infraestrutura: desenhar provedor, middleware, tabelas, migrations e RLS contra os contratos aprovados, sem provisionar ou aplicar ainda.
@@ -153,7 +155,8 @@ O gate só pode avançar após decisão explícita de Leo. Uma decisão aprovada
 - Criar Issue remota quando o GitHub estiver acessível.
 1. Registrar a decisão de Leo e ajustar os contratos, se houver `changes_requested`.
 2. Desenhar o read model administrativo completo sem persistir dados.
-3. Desenhar schema, RLS, middleware e adaptador do provedor contra os contratos.
+3. Escolher e aprovar o provedor de autenticação e seus parâmetros de sessão/redirect.
 4. Submeter schema, RLS e migrations para revisão exclusiva de Leo.
-5. Só após aprovação separada, implementar persistência e integrações reais.
-6. Conectar o estado científico somente leitura ao MCP, preservando os seis gates e as aprovações humanas.
+5. Conectar o MCP/serviços read-only em ambiente controlado e validar os envelopes de reconciliação.
+6. Só após aprovação separada, aplicar persistência e integrações reais.
+7. Conectar o estado científico somente leitura ao MCP, preservando os seis gates e as aprovações humanas.
