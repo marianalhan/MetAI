@@ -13,8 +13,6 @@ import {
   Clock, 
   X, 
   FileText, 
-  Sliders, 
-  Trash2,
   Bot,
   Copy,
   Check
@@ -24,8 +22,6 @@ export default function AdminKanbanPage() {
   const { 
     tickets: demoTickets,
     stages, 
-    addCustomStage, 
-    deleteStage,
   } = useApp();
   const production = useProductionTickets();
   const tickets = production.configured ? production.tickets : process.env.NODE_ENV === 'development' ? demoTickets : [];
@@ -33,13 +29,6 @@ export default function AdminKanbanPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTicket, setActiveTicket] = useState<Ticket | null>(null);
   const [copiedTicketId, setCopiedTicketId] = useState<string | null>(null);
-  const [isCustomStageModalOpen, setIsCustomStageModalOpen] = useState(false);
-
-  // New stage form state
-  const [newStageName, setNewStageName] = useState('');
-  const [newStageDesc, setNewStageDesc] = useState('');
-  const [newStageDay, setNewStageDay] = useState(3);
-  const [newStageColor, setNewStageColor] = useState('#8b5cf6');
 
   // Metrics
   const activeCount = tickets.filter((t) => t.currentStageId !== 'entregue').length;
@@ -55,23 +44,6 @@ export default function AdminKanbanPage() {
       ticket.specialty.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesSearch;
   });
-
-  const handleCreateStage = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newStageName.trim()) return;
-
-    addCustomStage({
-      name: newStageName.trim(),
-      description: newStageDesc.trim() || 'Etapa personalizada adicionada pelo administrador.',
-      dayEstimated: Number(newStageDay),
-      color: newStageColor,
-      bgLight: 'bg-indigo-50 border-indigo-200 text-indigo-800',
-    });
-
-    setNewStageName('');
-    setNewStageDesc('');
-    setIsCustomStageModalOpen(false);
-  };
 
   async function copyCodexCommand(ticketId: string) {
     await navigator.clipboard.writeText(CODEX_ASSIGNMENT_COMMAND);
@@ -150,14 +122,9 @@ export default function AdminKanbanPage() {
             />
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsCustomStageModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-sm"
-          >
-            <Sliders className="w-3.5 h-3.5" />
-            <span>Personalizar Etapas</span>
-          </button>
+          <span className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+            Consulta somente
+          </span>
         </div>
       </div>
 
@@ -186,16 +153,6 @@ export default function AdminKanbanPage() {
                   </span>
                 </div>
 
-                {stage.isCustom && (
-                  <button
-                    type="button"
-                    onClick={() => deleteStage(stage.id)}
-                    className="p-1 text-slate-400 hover:text-rose-600 rounded"
-                    title="Excluir coluna personalizada"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
               </div>
 
               {/* Column Description / Target Day */}
@@ -391,95 +348,6 @@ export default function AdminKanbanPage() {
                 Fechar
               </button>
             </div>
-
-          </div>
-        </div>
-      )}
-
-
-      {/* ⚙️ MODAL: CUSTOM KANBAN COLUMN MANAGER */}
-      {isCustomStageModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 animate-slide-up">
-            
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-bold text-slate-900 font-heading">
-                Adicionar Nova Etapa ao Pipeline
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsCustomStageModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateStage} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Nome da Etapa *
-                </label>
-                <input
-                  type="text"
-                  value={newStageName}
-                  onChange={(e) => setNewStageName(e.target.value)}
-                  placeholder="Ex: Análise de Sensibilidade & GRADE"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Descrição dos Entregáveis
-                </label>
-                <input
-                  type="text"
-                  value={newStageDesc}
-                  onChange={(e) => setNewStageDesc(e.target.value)}
-                  placeholder="Ex: Tabela de certeza da evidência e testes de subgrupo."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Dia Estimado SLA
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={7}
-                    value={newStageDay}
-                    onChange={(e) => setNewStageDay(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Cor da Coluna
-                  </label>
-                  <input
-                    type="color"
-                    value={newStageColor}
-                    onChange={(e) => setNewStageColor(e.target.value)}
-                    className="w-full h-10 p-1 rounded-xl bg-slate-50 border border-slate-300 cursor-pointer"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md transition-all"
-                >
-                  Adicionar Coluna ao Kanban
-                </button>
-              </div>
-            </form>
 
           </div>
         </div>

@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AppProvider } from "@/lib/store";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import RoleSwitcher from "@/components/RoleSwitcher";
+import AppChrome from "@/components/AppChrome";
 
 export const metadata: Metadata = {
   title: "MetAI | Meta-Análises Científicas Prontas em até 7 Dias",
@@ -20,12 +18,7 @@ export default function RootLayout({
     <html lang="pt-BR">
       <body className="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-blue-600 selection:text-white">
         <AppProvider>
-          <Header />
-          <main className="flex-grow">
-            {children}
-          </main>
-          <Footer />
-          {process.env.NODE_ENV === 'development' ? <RoleSwitcher /> : null}
+          <AppChrome>{children}</AppChrome>
         </AppProvider>
       </body>
     </html>
