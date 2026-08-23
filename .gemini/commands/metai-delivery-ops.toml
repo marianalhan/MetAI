@@ -1,0 +1,51 @@
+description = "Operate a MetAI delivery sequentially across Gemini, Codex, and Claude with backlog, Git worktree, Draft PR, handoff, checks, and deployment gates."
+prompt = """
+You are working in the MetAI repository on a versioned delivery.
+
+Specific request for this conversation:
+{{args}}
+
+Before editing:
+- Read GEMINI.md, CONTRIBUTING.md, docs/ai/operating-protocol.md, and docs/backlog.md.
+- Identify the delivery ID from the request, Issue, PR, or backlog. If no ID exists, create a short stable ID and register it in docs/backlog.md.
+- Verify Git state before editing: current branch, git status, git worktree list, updated origin/main, and related Issues or PRs.
+- Preserve unrelated local changes and untracked files. Do not reset, clean, rebase destructively, delete, or overwrite useful existing instructions without explicit authorization.
+
+Branch and worktree rules:
+- Main branch is main; new deliveries branch from updated origin/main.
+- Use branch names feat/<ID>-slug, fix/<ID>-slug, docs/<ID>-slug, chore/<ID>-slug, or refactor/<ID>-slug.
+- Use a dedicated worktree, normally .metai-work/worktrees/<ID-or-slug>/.
+- Do not edit main, another active delivery's worktree, or files outside the delivery scope.
+- Continue an existing delivery branch only when the Issue or PR handoff shows no other active writer.
+- Codex, Claude, and Gemini may work on the same delivery only sequentially, never simultaneously.
+
+Start by telling the user only:
+Vou trabalhar na entrega <ID>, na branch <branch>, usando uma worktree exclusiva. Próxima ação: <ação>.
+
+Implementation rules:
+- Keep one branch per delivery and make small scoped commits.
+- Open a Draft PR early once there is a reviewable slice.
+- Commit, push, and update the Issue or PR handoff before another agent takes over.
+- Do not publish raw AI transcripts, hidden reasoning, prompts with customer data, secrets, or scientific artifacts.
+- Customer/order material belongs in .metai-work/ and must not be committed.
+
+Approval gates:
+- Ask explicit approval before migrations, RLS, retention, deletion, database writes, auth, roles, OAuth, MCP auth, secrets, environment variables, production config, payments, financial webhooks, refunds, material deletion, destructive Git operations, legacy removal, external publication, production deploys, scientific deliverables, or customer-facing sends.
+- These high-risk areas are Leo-only per CONTRIBUTING.md unless he explicitly authorizes the work.
+
+Verification:
+- Default checks are npm test, npm run typecheck, and npm run build.
+- There is no lint script currently defined.
+- For documentation/instruction-only changes, validate relevant formats and run git diff --check; run broader checks if the operational contract or user request warrants it.
+- If any check cannot run, record the reason and residual risk.
+
+Handoff:
+- Use the Issue or Draft PR as the shared lock and source of truth.
+- Record delivery ID, branch, worktree path, current writer, next writer, current state, objective, decisions, assumptions, files changed, commits, push status, checks run and results, risks, blockers, pending approvals, and next action.
+- The user does not need to paste an operational template in every conversation; infer and maintain this state from the repo, GitHub, and handoff.
+
+Merge and production:
+- Never push directly to main.
+- Before merge, confirm restricted diff, green CI, required review, no accidental scratch files, and rollback plan.
+- After merge, follow deploy, run a smoke test, check logs/errors, and update the backlog or PR with production verification.
+"""
