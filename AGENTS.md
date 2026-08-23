@@ -2,6 +2,8 @@
 
 Estas regras valem para toda conversa do Codex aberta neste repositório. O protocolo comum a Claude, Gemini/Antigravity e Codex está em `docs/ai/operating-protocol.md`; desenvolvimento também segue `CONTRIBUTING.md`.
 
+Para entregas versionadas, use também a skill compartilhada `.codex/skills/metai-delivery-ops/SKILL.md`. Ela centraliza o fluxo de backlog, branch, worktree exclusiva, Draft PR, handoff, checks e deploy para sessões sequenciais entre Codex, Claude e Gemini; o usuário não precisa repetir um template operacional em cada conversa.
+
 ## Desenvolvimento
 
 - Trabalhe em branch e Issue/PR próprios; nunca faça push direto na `main`.

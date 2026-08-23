@@ -27,3 +27,7 @@
 - [ ] Substituir rate limiting em memória por controle persistente ou equivalente antes de expor rotas sensíveis.
 - [ ] Validar autenticação bearer/OAuth do MCP, revogação e escopo de todas as ferramentas de escrita.
 - [ ] Sanitizar e tratar como não confiáveis textos e metadados extraídos de documentos enviados por clientes.
+
+## Operação multiagente
+
+- [ ] **DOCS-DELIVERY-OPS — Criar skill compartilhada de operação de entregas.** Padronizar o revezamento sequencial entre Codex, Claude e Gemini/Antigravity com backlog, branch, worktree exclusiva, Draft PR, handoff, checks e gates de deploy, sem alterar código de produto.
