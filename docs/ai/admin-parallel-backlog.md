@@ -73,7 +73,7 @@ Executada somente depois de revisão de Leo sobre contratos, provedor, middlewar
 
 Ordem de ativação: autenticação e sessão; membership e rota; leitura do read model; auditoria; sincronizações read-only; somente depois qualquer escrita aprovada.
 
-Estado: composição local implementada em `src/lib/admin/integration-gate.ts`, sem rede, banco ou efeitos de escrita. O gate encerra antes das leituras quando sessão, identidade, membership ou papéis são inválidos; quando autorizado, executa sincronizações read-only em ordem, produz auditoria sanitizada e valida o read model consolidado. Ativação remota continua separada e pendente.
+Estado: composição local implementada em `src/lib/admin/integration-gate.ts`, sem efeitos de escrita. O gate encerra antes das leituras quando sessão, identidade, membership ou papéis são inválidos; quando autorizado, executa sincronizações read-only em ordem, produz auditoria sanitizada e valida o read model consolidado. O provider Supabase e o endpoint de leitura controlada foram preparados sob feature flag; schema remoto, bootstrap e proteção das páginas continuam em gates separados.
 
 ## Dependências e integração
 
@@ -101,4 +101,4 @@ B, C, D, E e F podem avançar em paralelo após a versão inicial de A. C e D n�
 
 ## Próxima ação recomendada
 
-Validar o gate local integrado. Depois, ativar em ambiente controlado apenas autenticação e leitura de membership; banco, RLS remoto e sincronizações reais permanecem em gates independentes.
+Revisar a migration administrativa em ambiente não produtivo e validar seu RLS. Depois, provisionar o bootstrap operador-only de Leo e ativar somente o endpoint de autenticação e leitura de membership; escrita e sincronizações reais permanecem desligadas.

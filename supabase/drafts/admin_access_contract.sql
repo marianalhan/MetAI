@@ -1,6 +1,7 @@
 -- DRAFT ONLY: administrative access contract.
--- Do not apply until Leo reviews the schema, bootstrap strategy and RLS policies.
--- Supabase Auth is the identity provider; these tables are separate from legacy profiles.role.
+-- This directory is not executed by `supabase db push`.
+-- Generate a timestamped migration only after Leo approves staging activation.
+-- Supabase Auth is the identity provider; these tables remain separate from legacy profiles.role.
 
 CREATE TABLE IF NOT EXISTS public.admin_identities (
   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -15,7 +16,7 @@ CREATE TABLE IF NOT EXISTS public.admin_identities (
 );
 
 CREATE TABLE IF NOT EXISTS public.admin_memberships (
-  membership_id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  membership_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.admin_identities(user_id) ON DELETE CASCADE,
   granted_by uuid NOT NULL REFERENCES public.admin_identities(user_id) ON DELETE RESTRICT,
   state text NOT NULL DEFAULT 'invited'
@@ -39,7 +40,7 @@ CREATE TABLE IF NOT EXISTS public.admin_role_assignments (
 );
 
 CREATE TABLE IF NOT EXISTS public.admin_audit_events (
-  event_id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  event_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   kind text NOT NULL CHECK (kind IN (
     'membership_granted', 'membership_revoked', 'permission_denied',
     'sync_conflict', 'sync_completed'
@@ -63,23 +64,44 @@ ALTER TABLE public.admin_memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_role_assignments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_audit_events ENABLE ROW LEVEL SECURITY;
 
-CREATE OR REPLACE FUNCTION public.has_active_admin_membership(target_user_id uuid DEFAULT auth.uid())
+ALTER TABLE public.admin_identities FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.admin_memberships FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.admin_role_assignments FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.admin_audit_events FORCE ROW LEVEL SECURITY;
+
+CREATE OR REPLACE FUNCTION public.has_active_admin_membership()
 RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
   SELECT EXISTS (
     SELECT 1
     FROM public.admin_identities i
     JOIN public.admin_memberships m ON m.user_id = i.user_id
-    WHERE i.user_id = target_user_id
+    WHERE i.user_id = auth.uid()
       AND i.registration_state = 'verified'
       AND m.state = 'active'
   )
 $$;
 
+CREATE OR REPLACE FUNCTION public.has_admin_role(target_role text)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.admin_identities i
+    JOIN public.admin_memberships m ON m.user_id = i.user_id
+    JOIN public.admin_role_assignments r ON r.membership_id = m.membership_id
+    WHERE i.user_id = auth.uid()
+      AND i.registration_state = 'verified'
+      AND m.state = 'active'
+      AND r.role = target_role
+  )
+$$;
+
 CREATE OR REPLACE FUNCTION public.is_leo_admin()
 RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
   SELECT EXISTS (
     SELECT 1
@@ -95,25 +117,25 @@ AS $$
 $$;
 
 CREATE POLICY "admin identities self read"
-  ON public.admin_identities FOR SELECT
+  ON public.admin_identities FOR SELECT TO authenticated
   USING (user_id = auth.uid() OR public.is_leo_admin());
 
-CREATE POLICY "admin identities self update"
-  ON public.admin_identities FOR UPDATE
-  USING (user_id = auth.uid())
-  WITH CHECK (user_id = auth.uid() AND is_leo = false);
+CREATE POLICY "admin identities Leo manage"
+  ON public.admin_identities FOR ALL TO authenticated
+  USING (public.is_leo_admin())
+  WITH CHECK (public.is_leo_admin());
 
 CREATE POLICY "admin memberships self read"
-  ON public.admin_memberships FOR SELECT
+  ON public.admin_memberships FOR SELECT TO authenticated
   USING (user_id = auth.uid() OR public.is_leo_admin());
 
 CREATE POLICY "admin memberships Leo manage"
-  ON public.admin_memberships FOR ALL
+  ON public.admin_memberships FOR ALL TO authenticated
   USING (public.is_leo_admin())
   WITH CHECK (public.is_leo_admin());
 
 CREATE POLICY "admin roles self read"
-  ON public.admin_role_assignments FOR SELECT
+  ON public.admin_role_assignments FOR SELECT TO authenticated
   USING (
     EXISTS (
       SELECT 1 FROM public.admin_memberships m
@@ -123,23 +145,23 @@ CREATE POLICY "admin roles self read"
   );
 
 CREATE POLICY "admin roles Leo manage"
-  ON public.admin_role_assignments FOR ALL
+  ON public.admin_role_assignments FOR ALL TO authenticated
   USING (public.is_leo_admin())
   WITH CHECK (public.is_leo_admin());
 
-CREATE POLICY "admin audit active read"
-  ON public.admin_audit_events FOR SELECT
-  USING (public.has_active_admin_membership() OR public.is_leo_admin());
+CREATE POLICY "admin audit authorized read"
+  ON public.admin_audit_events FOR SELECT TO authenticated
+  USING (public.is_leo_admin() OR public.has_admin_role('auditor'));
 
-CREATE POLICY "admin audit active append"
-  ON public.admin_audit_events FOR INSERT
-  WITH CHECK (public.has_active_admin_membership() AND actor_id = auth.uid());
+-- No authenticated INSERT policy exists for audit events in this gate.
+-- Append requires a separately reviewed server-side contract.
 
-REVOKE ALL ON FUNCTION public.has_active_admin_membership(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.has_active_admin_membership() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.has_admin_role(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.is_leo_admin() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.has_active_admin_membership(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.has_active_admin_membership() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.has_admin_role(text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_leo_admin() TO authenticated;
 
--- Bootstrap is intentionally omitted. Leo's first identity and founder membership
--- must be provisioned through an approved operator-only procedure, never by a public
--- client request or an unreviewed seed.
+-- Bootstrap is intentionally omitted. A privileged operator must provision Leo's
+-- identity, founder membership and role in one reviewed transaction before RLS use.

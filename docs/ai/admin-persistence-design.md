@@ -1,8 +1,8 @@
 # Desenho de persistência administrativa
 
-Status: proposta, não aplicada. Migration draft: `supabase/migrations/20260822_admin_access_contract_draft.sql`.
+Status: proposta, não aplicada. SQL não executável: `supabase/drafts/admin_access_contract.sql`.
 
-Este documento traduz os contratos atuais em um schema lógico para revisão. O SQL draft é revisável, mas não foi aplicado nem conectado ao Supabase.
+Este documento traduz os contratos atuais em um schema lógico para revisão. O SQL draft fica deliberadamente fora de `supabase/migrations`, portanto `supabase db push` não pode aplicá-lo por acidente.
 
 O draft foi preparado para Supabase Auth e mantém o acesso administrativo separado de `profiles.role`, que continua representando o modelo legado (`client`, `staff`, `admin`). O bootstrap inicial de Leo foi deliberadamente omitido e exige procedimento operador-only aprovado.
 
@@ -32,14 +32,14 @@ Todas as entidades devem ter `created_at`, e entidades mutáveis devem ter `upda
 
 | Caso | Regra proposta |
 |---|---|
-| identidade própria | usuário lê apenas o próprio registro |
+| identidade própria | usuário lê apenas o próprio registro; não existe self-update |
 | membership próprio | usuário lê o próprio membership ativo; concessão e revogação são Leo-only |
 | papéis | leitura limitada ao próprio membership ou auditoria autorizada |
 | read model | leitura somente para membership administrativo ativo |
 | contratos | leitura conforme domínio e papel; escrita somente por fluxo autorizado |
 | observações | append por adaptador autorizado; sem update destrutivo |
 | resoluções | criação/alteração somente por revisão humana autorizada |
-| auditoria | append controlado; leitura por auditor e Leo; sem delete |
+| auditoria | sem append neste gate; leitura por auditor e Leo; sem delete |
 | dados de cliente | nenhum acesso implícito; exige policy específica por domínio |
 
 ## Invariantes
