@@ -78,10 +78,17 @@ Formalizar os contratos que governam identidade administrativa, autorização gr
 21. Criado `src/lib/admin/supabase-auth-config.ts` para validar métodos de login e redirects do Supabase Auth em modo fail-closed, sem iniciar conexão.
 22. Implementado o gate controlado de Supabase Auth e leitura administrativa: provider sob JWT do usuário, endpoint desligado por padrão e runbook operacional, sem `service_role`, migration ou escrita remota.
 23. Endurecido o SQL draft: removido self-update capaz de promover identidade, auditoria restrita a Leo/auditor, funções vinculadas ao próprio `auth.uid()` e RLS forçado nas tabelas administrativas.
+24. Aplicados manualmente e verificados os contratos administrativos no Supabase MetaAI: `authenticated` recebeu somente `SELECT` nas quatro tabelas `admin_*`, sem DML.
+25. Implementada a barreira de login em `/admin`, com senha e link por email do Supabase, validação obrigatória por `GET /api/admin/access`, logout e estados fail-closed.
+26. O shell administrativo passou a renderizar apenas após identity verificada, membership ativa e papéis reconhecidos; respostas atrasadas não podem reautorizar uma sessão encerrada.
+
+### Limite atual de proteção
+
+A barreira desta etapa protege a interface no navegador. Dados administrativos reais devem ser carregados exclusivamente por endpoints autenticados, pois as páginas ainda são estaticamente geradas e não possuem sessão Supabase em cookie para bloqueio server-side. O próximo gate é transportar a sessão com cookie seguro e negar `/admin` antes da renderização.
 
 ### O que este gate deliberadamente não faz
 
-- Não cria login, sessão, provedor de identidade ou middleware de autenticação.
+- Esta lista descreve o escopo originalmente bloqueado antes dos passos 22 a 26. Login e provider read-only já foram implementados; middleware server-side por cookie ainda não.
 - Não cria usuários, convites, memberships ou tabelas.
 - Não cria migrations, policies RLS, triggers ou alterações no Supabase.
 - Não chama GitHub, Supabase, MCP ou qualquer integração externa.

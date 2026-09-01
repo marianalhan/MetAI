@@ -2,7 +2,9 @@
 
 ## Escopo
 
-Este gate ativa apenas a validação de sessão Supabase e a leitura do próprio registro administrativo. Ele não cria usuários, identities, memberships ou papéis; não grava auditoria; não usa `service_role`; não executa sincronizações; e não protege ainda todas as páginas `/admin`.
+Este gate ativa a validação de sessão Supabase, a leitura do próprio registro administrativo e a barreira visual de todas as páginas `/admin`. Ele não cria usuários, identities, memberships ou papéis; não grava auditoria; não usa `service_role`; e não executa sincronizações.
+
+A barreira visual é um Client Component: conteúdo administrativo real deve continuar vindo de APIs autenticadas e nunca ser incorporado ao HTML ou ao payload estático das páginas. A proteção server-side de navegação por cookie é um gate posterior.
 
 Endpoint controlado: `GET /api/admin/access`.
 
@@ -45,12 +47,19 @@ A resposta autorizada contém apenas `userId`, `displayName`, estado, papéis e 
 2. Confirmar que Leo, Mariana e Eduardo já existem no Supabase Auth com email confirmado.
 3. Substituir os três emails de `supabase/manual/002_admin_access_bootstrap.sql` e executar o script. Mariana e Eduardo recebem os papéis de operação e revisão científica.
 4. Executar `supabase/manual/003_admin_access_verify.sql` e preservar somente o resultado estrutural, sem tokens.
-5. Configurar a flag somente no ambiente de teste.
-6. Validar respostas `401`, `403`, `200` e `503` com usuários distintos.
-7. Revogar uma membership por procedimento privilegiado e confirmar que o próximo request retorna `403` sem cache.
-8. Verificar nos logs que tokens e payloads de autenticação não são registrados.
-9. Só depois abrir um gate separado para proteção das páginas `/admin`.
+5. Confirmar que `authenticated` possui somente `SELECT` nas quatro tabelas `admin_*` e nenhum `INSERT`, `UPDATE`, `DELETE` ou `TRUNCATE`.
+6. Configurar a flag somente no ambiente de teste.
+7. Abrir `/admin` em uma sessão limpa e confirmar que o shell e as páginas permanecem ocultos antes da autorização.
+8. Entrar com a própria conta por senha; o link por email só deve ser testado quando a URL `/admin` do ambiente estiver autorizada nos redirects do Supabase Auth.
+9. Validar respostas `401`, `403`, `200` e `503` com usuários distintos.
+10. Sair e confirmar que o shell desaparece imediatamente, sem reaparecer por resposta atrasada.
+11. Revogar uma membership por procedimento privilegiado e confirmar que o próximo request retorna `403` sem cache.
+12. Verificar nos logs que tokens e payloads de autenticação não são registrados.
 
 ## Rollback
 
 Remover ou definir `ADMIN_AUTH_READ_GATE_ENABLED=false`. O endpoint volta a responder `404` sem exigir rollback de código ou banco. Não apagar identities, memberships ou histórico para desativar o gate.
+
+## Evidência do ambiente MetaAI
+
+Em 2026-09-01, a saída do script `003_admin_access_verify.sql` confirmou apenas os seguintes grants para `authenticated`: `SELECT` em `admin_audit_events`, `admin_identities`, `admin_memberships` e `admin_role_assignments`. Nenhum grant de escrita foi encontrado.

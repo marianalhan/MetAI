@@ -10,9 +10,11 @@ import {
   LayoutDashboard,
   Settings2,
   ShieldCheck,
+  LogOut,
   Users,
   WalletCards,
 } from 'lucide-react';
+import AdminAccessBoundary from '@/components/admin/AdminAccessBoundary';
 
 const navigation = [
   { href: '/admin', label: 'Visão geral', icon: LayoutDashboard, exact: true },
@@ -25,11 +27,38 @@ const navigation = [
   { href: '/admin/configuracoes', label: 'Configurações', icon: Settings2 },
 ];
 
+const roleLabels: Record<string, string> = {
+  founder: 'Sócio',
+  scientific_operator: 'Operação científica',
+  scientific_reviewer: 'Revisão científica',
+  commercial_operator: 'Comercial',
+  finance_operator: 'Financeiro',
+  marketing_operator: 'Marketing',
+  support_operator: 'Suporte',
+  auditor: 'Auditoria',
+};
+
 function isCurrent(pathname: string, href: string, exact?: boolean) {
   return exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export default function AdminShell({ children }: { children: ReactNode }) {
+  return (
+    <AdminAccessBoundary>
+      {(access, signOut) => <AuthorizedAdminShell access={access} signOut={signOut}>{children}</AuthorizedAdminShell>}
+    </AdminAccessBoundary>
+  );
+}
+
+function AuthorizedAdminShell({
+  access,
+  signOut,
+  children,
+}: {
+  access: { identity: { displayName: string }; membership: { roles: string[] } };
+  signOut(): Promise<void>;
+  children: ReactNode;
+}) {
   const pathname = usePathname();
 
   return (
@@ -43,10 +72,15 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               </Link>
               <p className="mt-1 text-xs text-slate-500">Operação científica e desenvolvimento do produto em domínios separados.</p>
             </div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
-              <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
-              Prévia interna
-            </span>
+            <div className="flex items-center gap-2">
+              <div className="hidden text-right sm:block">
+                <p className="text-sm font-medium text-slate-900">{access.identity.displayName}</p>
+                <p className="text-xs text-slate-500">{access.membership.roles.map((role) => roleLabels[role] ?? role).join(' · ')}</p>
+              </div>
+              <button type="button" onClick={() => void signOut()} className="inline-flex h-10 w-10 items-center justify-center border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-950" aria-label="Sair da administração" title="Sair">
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           <nav aria-label="Navegação administrativa" className="-mx-1 flex gap-1 overflow-x-auto pb-1">
