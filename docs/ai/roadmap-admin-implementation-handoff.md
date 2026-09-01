@@ -84,6 +84,7 @@ Formalizar os contratos que governam identidade administrativa, autorização gr
 27. Adicionado o gate server-side com `@supabase/ssr`: sessao em cookies, renovacao por middleware Node.js e layout dinamico que omite os filhos de `/admin` ate a autorizacao completa.
 28. Adicionado callback `/auth/confirm`, refresh de Server Components apos login/logout e sanitizacao de redirects para caminhos internos administrativos.
 29. Atualizada a fundacao para Next.js 16.3.4 e React 19.2.8 em branch dedicada; `middleware.ts` foi migrado para `proxy.ts` e o audit de dependencias passou a zero vulnerabilidades.
+30. Implementada observabilidade opt-in de `401/403/503` para endpoint e layout administrativos, com contrato sem identificadores e sink incapaz de alterar a autorizacao.
 
 ### Limite atual de proteção
 
@@ -91,7 +92,7 @@ A barreira no navegador continua como defesa em profundidade, e o layout server-
 
 ### O que este gate deliberadamente não faz
 
-- Esta lista descreve o escopo originalmente bloqueado antes dos passos 22 a 26. Login e provider read-only já foram implementados; middleware server-side por cookie ainda não.
+- Esta lista descreve o escopo originalmente bloqueado antes dos passos 22 a 30. Login, provider read-only, sessao server-side e observabilidade de negacoes ja foram implementados; persistencia de auditoria continua desligada.
 - Não cria usuários, convites, memberships ou tabelas.
 - Não cria migrations, policies RLS, triggers ou alterações no Supabase.
 - Não chama GitHub, Supabase, MCP ou qualquer integração externa.
@@ -140,11 +141,11 @@ Esse contrato será desenhado no próximo passo, ainda sem migration, RLS ou con
 
 ## Evidências
 
-- `npm run typecheck`: aprovado.
-- `npm test`: 33/33 aprovados.
-- `npm run build`: aprovado; rotas administrativas geradas sem erro de compilação após a integração das trilhas.
+- `npm run typecheck`: aprovado na base Next.js 16.3.4.
+- `npm test`: 72/72 aprovados no gate de observabilidade.
+- `npm run build`: aprovado na fundacao anterior; apos o upgrade Next.js 16, o build fica para CI/Preview porque a execucao local carregaria `.env.local`, proibido pelo protocolo.
 - `git diff --check`: aprovado.
-- GitHub: `git ls-remote` ainda falha por DNS; nenhuma Issue/PR remota foi criada.
+- GitHub: branches anteriores foram publicadas; as branches Next.js 16 e observabilidade aguardam autorizacao explicita de push.
 - Preview local: `/admin`, `/admin/roadmap`, `/admin/kanban` e os módulos administrativos carregaram em aba limpa; a falha de chunk observada em uma aba antiga foi resolvida reiniciando o servidor de desenvolvimento.
 
 ## Estratégia de paralelismo e próximo gate

@@ -12,6 +12,7 @@
 - [ ] Depois do primeiro deploy de staging, substituir a URL local em `.codex/config.toml` pela URL HTTPS estável do MCP e executar `codex mcp login metai`.
 - [ ] Criar monitor de disponibilidade para o MCP HTTPS. Mesmo após o deploy, manter `required = false` até existir runbook de incidente e teste comprovando que uma falha do MCP não bloqueia o acesso ao projeto.
 - [x] Atualizar Next.js 15.5 para Next.js 16.3.4 em branch dedicada, migrar `middleware.ts` para `proxy.ts` e confirmar `npm audit --omit=dev` sem vulnerabilidades.
+- [ ] Validar no Preview os eventos opt-in de autenticacao administrativa; contrato e testes locais concluidos na branch `codex/admin-auth-observability-gate`.
 
 ## Gates de produção
 
