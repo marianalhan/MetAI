@@ -1,5 +1,7 @@
-import { CloudOff, KeyRound, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { HIGH_RISK_PERMISSIONS, type AdminRole, getRolePermissions } from '@/lib/admin/access-control';
+import { CloudOff, KeyRound, ShieldAlert, ShieldCheck, Users } from 'lucide-react';
+import { ADMIN_ROLES, HIGH_RISK_PERMISSIONS, type AdminRole, getRolePermissions } from '@/lib/admin/access-control';
+import { readAdminTeam } from '@/lib/admin/governance-reader';
+import type { AdminTeamReadModel } from '@/lib/admin/governance-read-model';
 
 const roleLabels: Record<AdminRole, string> = {
   founder: 'Sócio',
@@ -33,14 +35,7 @@ const actionLabels: Record<string, string> = {
   export: 'exportar',
 };
 
-const visibleRoles: AdminRole[] = [
-  'founder',
-  'scientific_operator',
-  'scientific_reviewer',
-  'commercial_operator',
-  'finance_operator',
-  'auditor',
-];
+const visibleRoles: readonly AdminRole[] = ADMIN_ROLES;
 
 const syncContracts = [
   ['GitHub', 'read', 'Roadmap técnico em consulta; conclusão deriva de merge e checks.'],
@@ -48,16 +43,20 @@ const syncContracts = [
   ['MCP científico', 'read', 'Operação científica permanece somente consulta até conexão autorizada.'],
 ];
 
-export default function AdminEquipePage() {
+export default async function AdminEquipePage() {
+  const team = await readAdminTeam();
+
   return (
     <div className="space-y-6">
       <section className="border-b border-slate-200 pb-6">
         <p className="text-sm font-semibold uppercase tracking-[0.12em] text-sky-700">Governança</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Equipe e acessos</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-          Contrato inicial de autenticação, papéis granulares e sincronizações. Ainda não cria usuários, policies, migrations ou integrações reais.
+          Identidades, memberships e papéis em consulta somente. Concessão, revogação e alterações continuam exclusivas de Leo fora deste painel.
         </p>
       </section>
+
+      <TeamReadSection readModel={team} />
 
       <section className="grid gap-4 lg:grid-cols-3" aria-label="Estado do gate de acesso">
         <div className="border border-slate-200 bg-white p-5">
@@ -129,6 +128,75 @@ export default function AdminEquipePage() {
       </section>
     </div>
   );
+}
+
+function TeamReadSection({ readModel }: { readModel: AdminTeamReadModel }) {
+  if (readModel.state === 'denied' || readModel.state === 'offline') {
+    return (
+      <section className="border border-slate-200 bg-white p-6" aria-live="polite">
+        <Users className="h-6 w-6 text-sky-700" aria-hidden="true" />
+        <h2 className="mt-4 text-xl font-semibold text-slate-950">
+          {readModel.state === 'denied' ? 'Permissão de governança necessária' : 'Equipe temporariamente indisponível'}
+        </h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+          {readModel.state === 'denied'
+            ? 'A listagem completa exige Leo com founder ativo ou uma membership ativa de auditor.'
+            : 'A fonte administrativa não pôde ser validada. Nenhum registro parcial foi exibido.'}
+        </p>
+      </section>
+    );
+  }
+  if (readModel.state === 'empty') {
+    return (
+      <section className="border border-slate-200 bg-white p-6" aria-live="polite">
+        <Users className="h-6 w-6 text-sky-700" aria-hidden="true" />
+        <h2 className="mt-4 text-xl font-semibold text-slate-950">Nenhuma identidade administrativa</h2>
+        <p className="mt-2 text-sm text-slate-600">O contrato de leitura está ativo, mas não retornou pessoas.</p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="border border-slate-200 bg-white" aria-labelledby="team-members-title">
+      <div className="flex items-center justify-between gap-4 border-b border-slate-200 p-5 sm:p-6">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">Leitura ativa</p>
+          <h2 id="team-members-title" className="mt-1 text-lg font-semibold text-slate-950">Pessoas e memberships</h2>
+        </div>
+        <span className="text-xs text-slate-500">{readModel.members.length} pessoa(s)</span>
+      </div>
+      <div className="divide-y divide-slate-200">
+        {readModel.members.map((member) => (
+          <article key={member.userId} className="grid gap-4 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] lg:items-center">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-slate-950">{member.displayName}</p>
+              <p className="mt-1 truncate text-xs text-slate-500">{member.email}</p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500">Papéis</p>
+              <p className="mt-1 text-sm text-slate-700">
+                {member.membership?.roles.map((role) => roleLabels[role]).join(' · ') || 'Nenhum papel atribuído'}
+              </p>
+            </div>
+            <div className="lg:text-right">
+              <p className="text-xs font-semibold text-slate-700">
+                {member.membership ? membershipStateLabel(member.membership.state) : 'Sem membership'}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">{registrationStateLabel(member.registrationState)}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function membershipStateLabel(state: 'invited' | 'active' | 'suspended' | 'revoked'): string {
+  return { invited: 'Convidado', active: 'Ativo', suspended: 'Suspenso', revoked: 'Revogado' }[state];
+}
+
+function registrationStateLabel(state: 'pending' | 'verified' | 'rejected'): string {
+  return { pending: 'Identidade pendente', verified: 'Identidade verificada', rejected: 'Identidade rejeitada' }[state];
 }
 
 function summarizeRole(role: AdminRole): string {
