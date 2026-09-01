@@ -3,8 +3,10 @@
 import type { FormEvent, ReactNode } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { KeyRound, LoaderCircle, LockKeyhole, LogOut, Mail, RefreshCw, ShieldAlert } from 'lucide-react';
-import { createBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase';
+import { isSupabaseConfigured } from '@/lib/supabase';
+import { createAdminBrowserSupabase } from '@/lib/supabase/admin-browser';
 import {
   adminAccessMessage,
   parseAdminAccessResponse,
@@ -15,13 +17,18 @@ import {
 type LoginMode = 'password' | 'magic_link';
 
 export default function AdminAccessBoundary({
+  initialAccess,
+  hasServerContent,
   children,
 }: {
+  initialAccess: AdminBrowserAccessState;
+  hasServerContent: boolean;
   children(access: AuthorizedAdminBrowserAccess, signOut: () => Promise<void>): ReactNode;
 }) {
+  const router = useRouter();
   const clientRef = useRef<SupabaseClient | null>(null);
   const verificationIdRef = useRef(0);
-  const [access, setAccess] = useState<AdminBrowserAccessState>({ state: 'checking' });
+  const [access, setAccess] = useState<AdminBrowserAccessState>(initialAccess);
   const [mode, setMode] = useState<LoginMode>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -44,12 +51,18 @@ export default function AdminAccessBoundary({
       });
       const payload = await response.json().catch(() => null);
       if (verificationId === verificationIdRef.current) {
-        setAccess(parseAdminAccessResponse(response.status, payload));
+        const verifiedAccess = parseAdminAccessResponse(response.status, payload);
+        if (verifiedAccess.state === 'authorized' && !hasServerContent) {
+          setAccess({ state: 'checking' });
+          router.refresh();
+        } else {
+          setAccess(verifiedAccess);
+        }
       }
     } catch {
       if (verificationId === verificationIdRef.current) setAccess({ state: 'unavailable' });
     }
-  }, []);
+  }, [hasServerContent, router]);
 
   const retry = useCallback(async () => {
     const { data } = await clientRef.current?.auth.getSession() ?? { data: { session: null } };
@@ -60,7 +73,8 @@ export default function AdminAccessBoundary({
     verificationIdRef.current += 1;
     await clientRef.current?.auth.signOut();
     setAccess({ state: 'signed_out' });
-  }, []);
+    router.refresh();
+  }, [router]);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
@@ -68,7 +82,7 @@ export default function AdminAccessBoundary({
       return;
     }
 
-    const client = createBrowserSupabase();
+    const client = createAdminBrowserSupabase();
     clientRef.current = client;
     void client.auth.getSession().then(({ data }) => verifyAccess(data.session?.access_token ?? null));
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
@@ -95,7 +109,7 @@ export default function AdminAccessBoundary({
     } else {
       const { error } = await client.auth.signInWithOtp({
         email,
-        options: { emailRedirectTo: `${window.location.origin}/admin`, shouldCreateUser: false },
+        options: { emailRedirectTo: `${window.location.origin}/auth/confirm?next=/admin`, shouldCreateUser: false },
       });
       setFormMessage(error ? 'Não foi possível enviar o link de acesso.' : 'Link de acesso enviado para seu email.');
     }

@@ -15,6 +15,7 @@ import {
   WalletCards,
 } from 'lucide-react';
 import AdminAccessBoundary from '@/components/admin/AdminAccessBoundary';
+import type { AdminBrowserAccessState } from '@/lib/admin/browser-access';
 
 const navigation = [
   { href: '/admin', label: 'Visão geral', icon: LayoutDashboard, exact: true },
@@ -42,9 +43,17 @@ function isCurrent(pathname: string, href: string, exact?: boolean) {
   return exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export default function AdminShell({ children }: { children: ReactNode }) {
+export default function AdminShell({
+  initialAccess,
+  hasServerContent,
+  children,
+}: {
+  initialAccess: AdminBrowserAccessState;
+  hasServerContent: boolean;
+  children: ReactNode;
+}) {
   return (
-    <AdminAccessBoundary>
+    <AdminAccessBoundary initialAccess={initialAccess} hasServerContent={hasServerContent}>
       {(access, signOut) => <AuthorizedAdminShell access={access} signOut={signOut}>{children}</AuthorizedAdminShell>}
     </AdminAccessBoundary>
   );

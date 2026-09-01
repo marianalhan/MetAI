@@ -4,7 +4,7 @@
 
 Este gate ativa a validação de sessão Supabase, a leitura do próprio registro administrativo e a barreira visual de todas as páginas `/admin`. Ele não cria usuários, identities, memberships ou papéis; não grava auditoria; não usa `service_role`; e não executa sincronizações.
 
-A barreira visual é um Client Component: conteúdo administrativo real deve continuar vindo de APIs autenticadas e nunca ser incorporado ao HTML ou ao payload estático das páginas. A proteção server-side de navegação por cookie é um gate posterior.
+A barreira visual continua como defesa em profundidade. A proteção server-side por cookie foi implementada no gate seguinte e está documentada em `docs/operations/admin-server-session-gate.md`; conteúdo administrativo real ainda deve vir somente de APIs autenticadas.
 
 Endpoint controlado: `GET /api/admin/access`.
 

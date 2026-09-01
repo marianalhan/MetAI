@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { createSupabaseAdminAuthProvider, SupabaseAdminReadError } = await import('../src/lib/admin/supabase-auth-provider.ts');
+const {
+  createSupabaseAdminAuthProvider,
+  createSupabaseAdminCookieAuthProvider,
+  SupabaseAdminReadError,
+} = await import('../src/lib/admin/supabase-auth-provider.ts');
 const { requireAdminRoute } = await import('../src/lib/admin/auth-adapter.ts');
 
 const claims = {
@@ -54,6 +58,20 @@ test('Supabase provider caches verified claims during one request', async () => 
 
   await requireAdminRoute(provider);
   assert.equal(claimReads, 1);
+});
+
+test('cookie provider verifies the session without requiring a bearer argument', async () => {
+  let receivedToken = 'not-called';
+  const provider = createSupabaseAdminCookieAuthProvider(reader({
+    async getVerifiedClaims(token) {
+      receivedToken = token;
+      return claims;
+    },
+  }));
+
+  const decision = await requireAdminRoute(provider);
+  assert.equal(decision.allowed, true);
+  assert.equal(receivedToken, undefined);
 });
 
 test('invalid or expired Supabase claims fail as a missing session', async () => {

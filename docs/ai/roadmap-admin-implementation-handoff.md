@@ -81,10 +81,12 @@ Formalizar os contratos que governam identidade administrativa, autorização gr
 24. Aplicados manualmente e verificados os contratos administrativos no Supabase MetaAI: `authenticated` recebeu somente `SELECT` nas quatro tabelas `admin_*`, sem DML.
 25. Implementada a barreira de login em `/admin`, com senha e link por email do Supabase, validação obrigatória por `GET /api/admin/access`, logout e estados fail-closed.
 26. O shell administrativo passou a renderizar apenas após identity verificada, membership ativa e papéis reconhecidos; respostas atrasadas não podem reautorizar uma sessão encerrada.
+27. Adicionado o gate server-side com `@supabase/ssr`: sessao em cookies, renovacao por middleware Node.js e layout dinamico que omite os filhos de `/admin` ate a autorizacao completa.
+28. Adicionado callback `/auth/confirm`, refresh de Server Components apos login/logout e sanitizacao de redirects para caminhos internos administrativos.
 
 ### Limite atual de proteção
 
-A barreira desta etapa protege a interface no navegador. Dados administrativos reais devem ser carregados exclusivamente por endpoints autenticados, pois as páginas ainda são estaticamente geradas e não possuem sessão Supabase em cookie para bloqueio server-side. O próximo gate é transportar a sessão com cookie seguro e negar `/admin` antes da renderização.
+A barreira no navegador continua como defesa em profundidade, e o layout server-side agora omite o payload das paginas quando a sessao, identity, membership ou papeis falham. Dados administrativos reais continuam obrigatoriamente em endpoints autenticados; o proximo gate passa a ser validacao no ambiente publicado e observabilidade de negacoes/revogacoes.
 
 ### O que este gate deliberadamente não faz
 

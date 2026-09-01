@@ -31,7 +31,7 @@ export interface AdminMembershipRow {
 }
 
 export interface SupabaseAdminAuthReader {
-  getVerifiedClaims(accessToken: string): Promise<SupabaseVerifiedClaims | null>;
+  getVerifiedClaims(accessToken?: string): Promise<SupabaseVerifiedClaims | null>;
   readIdentity(userId: string): Promise<AdminIdentityRow | null>;
   readMembership(userId: string): Promise<AdminMembershipRow | null>;
 }
@@ -96,6 +96,19 @@ export function createSupabaseAdminAuthReader(client: SupabaseClient): SupabaseA
 export function createSupabaseAdminAuthProvider(
   accessToken: string,
   reader: SupabaseAdminAuthReader,
+): AdminAuthProvider {
+  return createProvider(reader, accessToken);
+}
+
+export function createSupabaseAdminCookieAuthProvider(
+  reader: SupabaseAdminAuthReader,
+): AdminAuthProvider {
+  return createProvider(reader);
+}
+
+function createProvider(
+  reader: SupabaseAdminAuthReader,
+  accessToken?: string,
 ): AdminAuthProvider {
   let claimsPromise: Promise<SupabaseVerifiedClaims | null> | null = null;
   const getClaims = () => {

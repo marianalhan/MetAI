@@ -5,13 +5,12 @@ import { usePathname } from 'next/navigation';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import RoleSwitcher from '@/components/RoleSwitcher';
-import AdminShell from '@/components/admin/AdminShell';
 
 export default function AppChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith('/admin');
 
-  if (isAdmin) return <AdminShell>{children}</AdminShell>;
+  if (isAdmin) return <>{children}</>;
 
   return (
     <>
