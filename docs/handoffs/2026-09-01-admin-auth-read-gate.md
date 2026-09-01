@@ -19,4 +19,8 @@ A branch `codex/admin-auth-read-gate` implementa o provider Supabase read-only e
 
 Revisar o SQL administrativo e gerar uma migration nova para ambiente não produtivo. Depois, executar o bootstrap operador-only de Leo e cadastrar identities/memberships de Mariana e Eduardo. O runbook completo está em `docs/operations/admin-auth-read-gate.md`.
 
+## Estado do MCP Supabase
+
+O MCP disponível foi consultado apenas em leitura. Ele não tem permissão no projeto MetaAI `htcufaleqliudftehkbf` e não apresenta um staging MetaAI acessível. Nenhuma operação remota foi realizada. O próximo avanço exige acesso do MCP a um staging existente ou autorização explícita para criar um ambiente de staging após consulta e confirmação de custo.
+
 HANDOFF PRONTO PARA MARIANA

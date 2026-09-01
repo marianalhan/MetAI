@@ -10,11 +10,13 @@ Flag de ativação: `ADMIN_AUTH_READ_GATE_ENABLED=true`. Qualquer outro valor ma
 
 ## Pré-requisitos Supabase
 
-1. As tabelas `admin_identities`, `admin_memberships` e `admin_role_assignments` devem existir no ambiente-alvo.
-2. RLS deve estar habilitado nas três tabelas.
-3. O usuário autenticado deve conseguir ler somente a própria identity, membership e role assignments.
-4. Leo deve ter procedimento separado para bootstrap e concessão; esse procedimento não faz parte deste gate.
-5. `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` devem estar configuradas no ambiente. Não expor nem enviar os valores em handoff.
+1. Selecionar um projeto ou branch de staging específico do MetaAI; não testar no projeto de produção.
+2. Garantir que o MCP ou a CLI utilizada tenha acesso somente ao ambiente escolhido.
+3. As tabelas `admin_identities`, `admin_memberships` e `admin_role_assignments` devem existir no ambiente-alvo.
+4. RLS deve estar habilitado nas três tabelas.
+5. O usuário autenticado deve conseguir ler somente a própria identity, membership e role assignments.
+6. Leo deve ter procedimento separado para bootstrap e concessão; esse procedimento não faz parte deste gate.
+7. `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` devem estar configuradas no ambiente. Não expor nem enviar os valores em handoff.
 
 ## Contrato de requisição
 
