@@ -42,6 +42,12 @@ O novo commit do gate deve ser aplicado por ultimo.
 
 ## Proxima acao para Mariana
 
-Nenhuma execucao no SQL Editor e necessaria. Depois que Leo publicar a pilha, revisar o diff e validar em Preview com uma conta cientifica: menu com tres areas, `/admin/kanban` permitido e `/admin/equipe` negado. Nao fazer merge, rebase, `db push` ou mudanca de papel sem instrucao explicita de Leo.
+As tres branches pendentes foram publicadas por Leo em `origin`. Abrir os PRs empilhados com as bases abaixo para manter cada diff isolado:
+
+1. `codex/admin-server-session-gate` -> `codex/next16-security-upgrade`;
+2. `codex/next16-security-upgrade` -> `codex/admin-auth-observability-gate`;
+3. `codex/admin-auth-observability-gate` -> `codex/admin-route-authorization-gate`.
+
+Nenhuma execucao no SQL Editor e necessaria. Revisar os diffs e validar em Preview com uma conta cientifica: menu com tres areas, `/admin/kanban` permitido e `/admin/equipe` negado. Nao fazer merge, rebase, `db push` ou mudanca de papel sem instrucao explicita de Leo.
 
 HANDOFF PRONTO PARA MARIANA
