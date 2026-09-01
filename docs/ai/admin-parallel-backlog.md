@@ -73,7 +73,7 @@ Executada somente depois de revisão de Leo sobre contratos, provedor, middlewar
 
 Ordem de ativação: autenticação e sessão; membership e rota; leitura do read model; auditoria; sincronizações read-only; somente depois qualquer escrita aprovada.
 
-Estado: composição local implementada em `src/lib/admin/integration-gate.ts`, sem efeitos de escrita. O gate encerra antes das leituras quando sessão, identidade, membership ou papéis são inválidos; quando autorizado, executa sincronizações read-only em ordem, produz auditoria sanitizada e valida o read model consolidado. Schema, bootstrap e grants read-only foram verificados; provider, endpoint, login em cookie, protecao server-side do payload, observabilidade redigida, autorizacao granular por rota, read model cientifico e read models de auditoria/equipe foram implementados. Falta aplicar os contratos read-only 004 e 006 em Preview e validar o fluxo com contas reais.
+Estado: composição local implementada em `src/lib/admin/integration-gate.ts`, sem efeitos de escrita. O gate encerra antes das leituras quando sessão, identidade, membership ou papéis são inválidos; quando autorizado, executa sincronizações read-only em ordem, produz auditoria sanitizada e valida o read model consolidado. Schema, bootstrap e grants read-only foram verificados; provider, endpoint, login em cookie, protecao server-side do payload, observabilidade redigida, autorizacao granular por rota e read models cientifico, financeiro, de auditoria e equipe foram implementados. Falta aplicar os contratos read-only 004, 006 e 008 em Preview e validar o fluxo com contas reais.
 
 ## Dependências e integração
 
@@ -101,4 +101,4 @@ B, C, D, E e F podem avançar em paralelo após a versão inicial de A. C e D n�
 
 ## Próxima ação recomendada
 
-Concluir localmente os read models das demais areas administrativas que ainda usam placeholders ou fixtures. Em paralelo, aguardar o Preview atual; somente depois da revisao de Leo aplicar 004/005 e 006/007 em Preview/staging e validar o isolamento entre papeis. Integracoes externas permanecem fora do caminho critico ate os gates locais terminarem.
+Definir localmente o contrato minimo de leads antes de criar persistencia nova; a tabela atual de tickets nao deve ser usada para inventar leads anteriores ao checkout. Em paralelo, aguardar o Preview atual; somente depois da revisao de Leo aplicar 004/005, 006/007 e 008/009 em Preview/staging e validar o isolamento entre papeis. Integracoes externas permanecem fora do caminho critico ate os gates locais terminarem.
