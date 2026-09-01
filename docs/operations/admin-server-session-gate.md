@@ -8,7 +8,7 @@ O gate usa `@supabase/ssr` para armazenar a sessao em cookies e renovar tokens n
 
 ## Fluxo
 
-1. `src/middleware.ts` executa somente em `/admin/:path*` e chama `getClaims()` para validar ou renovar a sessao em cookie.
+1. `src/proxy.ts` executa somente em `/admin/:path*` e chama `getClaims()` para validar ou renovar a sessao em cookie.
 2. `src/app/admin/layout.tsx` executa dinamicamente no servidor.
 3. O layout confirma identity verificada, membership ativa e todos os papeis reconhecidos.
 4. Somente o estado `authorized` inclui a pagina administrativa no payload de Server Components.
@@ -23,10 +23,10 @@ O gate usa `@supabase/ssr` para armazenar a sessao em cookies e renovar tokens n
 - a consulta usa o contexto RLS do proprio usuario;
 - `disabled`, `unavailable`, `signed_out` e `blocked` nunca incluem os filhos administrativos;
 - redirects do callback aceitam somente `/admin` ou caminhos abaixo de `/admin/`;
-- middleware usa runtime Node.js e nao executa nas demais rotas do produto;
+- Proxy usa o runtime Node.js padrao do Next 16 e nao executa nas demais rotas do produto;
 - cookies de Auth gerenciados pelo browser nao sao `HttpOnly`; protecao contra XSS continua obrigatoria.
 
-Referencias: [Supabase SSR](https://supabase.com/docs/guides/auth/server-side/creating-a-client), [Next.js 15 Middleware](https://nextjs.org/docs/15/app/api-reference/file-conventions/middleware).
+Referencias: [Supabase SSR](https://supabase.com/docs/guides/auth/server-side/creating-a-client), [Next.js 16 Proxy](https://nextjs.org/docs/app/getting-started/proxy).
 
 ## Ativacao de teste
 
@@ -51,4 +51,5 @@ Definir `ADMIN_AUTH_READ_GATE_ENABLED=false`. O middleware deixa de renovar a se
 - typecheck aprovado;
 - `git diff --check` aprovado;
 - teste HTTP real nao executado: iniciar Next.js carregaria `.env.local`, proibido pelo protocolo do repositorio;
-- `npm audit --omit=dev` encontrou tres vulnerabilidades altas herdadas de Next.js 15 em `postcss` e `sharp`; o reparo automatico exige Next.js 16 e deve ser tratado em upgrade separado.
+- o upgrade dedicado para Next.js 16.3.4 eliminou os advisories transitivos encontrados em `postcss` e `sharp`;
+- `npm audit --omit=dev`: zero vulnerabilidades apos o upgrade.

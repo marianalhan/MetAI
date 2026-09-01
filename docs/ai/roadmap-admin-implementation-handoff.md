@@ -83,6 +83,7 @@ Formalizar os contratos que governam identidade administrativa, autorização gr
 26. O shell administrativo passou a renderizar apenas após identity verificada, membership ativa e papéis reconhecidos; respostas atrasadas não podem reautorizar uma sessão encerrada.
 27. Adicionado o gate server-side com `@supabase/ssr`: sessao em cookies, renovacao por middleware Node.js e layout dinamico que omite os filhos de `/admin` ate a autorizacao completa.
 28. Adicionado callback `/auth/confirm`, refresh de Server Components apos login/logout e sanitizacao de redirects para caminhos internos administrativos.
+29. Atualizada a fundacao para Next.js 16.3.4 e React 19.2.8 em branch dedicada; `middleware.ts` foi migrado para `proxy.ts` e o audit de dependencias passou a zero vulnerabilidades.
 
 ### Limite atual de proteção
 

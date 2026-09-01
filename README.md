@@ -8,7 +8,7 @@ O repositório contém um MVP funcional em consolidação. Ele compila e possui 
 
 ## Arquitetura
 
-- Next.js 15 com App Router e TypeScript.
+- Next.js 16 com App Router, Proxy Node.js e TypeScript.
 - Supabase para banco, autenticação, RLS e armazenamento privado.
 - Asaas Checkout hospedado, com webhook como fonte de verdade do pagamento.
 - MCP autenticado para conectar os ambientes externos usados pela equipe.
