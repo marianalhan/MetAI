@@ -1,7 +1,18 @@
--- DRAFT ONLY: administrative access contract.
--- This directory is not executed by `supabase db push`.
--- Generate a timestamped migration only after Leo approves staging activation.
--- Supabase Auth is the identity provider; these tables remain separate from legacy profiles.role.
+-- MANUAL MIGRATION 001: isolated administrative read schema.
+-- Run once in Supabase SQL Editor. This directory is ignored by `supabase db push`.
+
+BEGIN;
+
+DO $preflight$
+BEGIN
+  IF to_regclass('public.admin_identities') IS NOT NULL
+    OR to_regclass('public.admin_memberships') IS NOT NULL
+    OR to_regclass('public.admin_role_assignments') IS NOT NULL
+    OR to_regclass('public.admin_audit_events') IS NOT NULL THEN
+    RAISE EXCEPTION 'admin_access_objects_already_exist: stop and reconcile before applying';
+  END IF;
+END
+$preflight$;
 
 CREATE TABLE IF NOT EXISTS public.admin_identities (
   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -69,6 +80,16 @@ ALTER TABLE public.admin_memberships FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_role_assignments FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_audit_events FORCE ROW LEVEL SECURITY;
 
+REVOKE ALL ON TABLE public.admin_identities FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.admin_memberships FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.admin_role_assignments FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.admin_audit_events FROM PUBLIC, anon, authenticated;
+
+GRANT SELECT ON TABLE public.admin_identities TO authenticated;
+GRANT SELECT ON TABLE public.admin_memberships TO authenticated;
+GRANT SELECT ON TABLE public.admin_role_assignments TO authenticated;
+GRANT SELECT ON TABLE public.admin_audit_events TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.has_active_admin_membership()
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
@@ -118,21 +139,17 @@ $$;
 
 CREATE POLICY "admin identities self read"
   ON public.admin_identities FOR SELECT TO authenticated
-  USING (user_id = auth.uid() OR public.is_leo_admin());
-
-CREATE POLICY "admin identities Leo manage"
-  ON public.admin_identities FOR ALL TO authenticated
-  USING (public.is_leo_admin())
-  WITH CHECK (public.is_leo_admin());
+  USING (
+    (SELECT auth.uid()) IS NOT NULL
+    AND (user_id = (SELECT auth.uid()) OR (SELECT public.is_leo_admin()))
+  );
 
 CREATE POLICY "admin memberships self read"
   ON public.admin_memberships FOR SELECT TO authenticated
-  USING (user_id = auth.uid() OR public.is_leo_admin());
-
-CREATE POLICY "admin memberships Leo manage"
-  ON public.admin_memberships FOR ALL TO authenticated
-  USING (public.is_leo_admin())
-  WITH CHECK (public.is_leo_admin());
+  USING (
+    (SELECT auth.uid()) IS NOT NULL
+    AND (user_id = (SELECT auth.uid()) OR (SELECT public.is_leo_admin()))
+  );
 
 CREATE POLICY "admin roles self read"
   ON public.admin_role_assignments FOR SELECT TO authenticated
@@ -140,18 +157,13 @@ CREATE POLICY "admin roles self read"
     EXISTS (
       SELECT 1 FROM public.admin_memberships m
       WHERE m.membership_id = admin_role_assignments.membership_id
-        AND (m.user_id = auth.uid() OR public.is_leo_admin())
+        AND (m.user_id = (SELECT auth.uid()) OR (SELECT public.is_leo_admin()))
     )
   );
 
-CREATE POLICY "admin roles Leo manage"
-  ON public.admin_role_assignments FOR ALL TO authenticated
-  USING (public.is_leo_admin())
-  WITH CHECK (public.is_leo_admin());
-
 CREATE POLICY "admin audit authorized read"
   ON public.admin_audit_events FOR SELECT TO authenticated
-  USING (public.is_leo_admin() OR public.has_admin_role('auditor'));
+  USING ((SELECT public.is_leo_admin()) OR (SELECT public.has_admin_role('auditor')));
 
 -- No authenticated INSERT policy exists for audit events in this gate.
 -- Append requires a separately reviewed server-side contract.
@@ -165,3 +177,5 @@ GRANT EXECUTE ON FUNCTION public.is_leo_admin() TO authenticated;
 
 -- Bootstrap is intentionally omitted. A privileged operator must provision Leo's
 -- identity, founder membership and role in one reviewed transaction before RLS use.
+
+COMMIT;

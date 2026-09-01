@@ -1,8 +1,8 @@
 # Desenho de persistência administrativa
 
-Status: proposta, não aplicada. SQL não executável: `supabase/drafts/admin_access_contract.sql`.
+Status: scripts manuais preparados, não aplicados. Schema: `supabase/manual/001_admin_access_schema.sql`; bootstrap: `supabase/manual/002_admin_access_bootstrap.sql`; verificação: `supabase/manual/003_admin_access_verify.sql`.
 
-Este documento traduz os contratos atuais em um schema lógico para revisão. O SQL draft fica deliberadamente fora de `supabase/migrations`, portanto `supabase db push` não pode aplicá-lo por acidente.
+Os scripts ficam deliberadamente fora de `supabase/migrations`, portanto `supabase db push` não pode aplicá-los por acidente. O schema manual concede somente `SELECT` ao papel `authenticated`; o bootstrap depende do SQL Editor privilegiado e exige os três usuários já confirmados no Supabase Auth.
 
 O draft foi preparado para Supabase Auth e mantém o acesso administrativo separado de `profiles.role`, que continua representando o modelo legado (`client`, `staff`, `admin`). O bootstrap inicial de Leo foi deliberadamente omitido e exige procedimento operador-only aprovado.
 

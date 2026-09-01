@@ -41,13 +41,13 @@ A resposta autorizada contém apenas `userId`, `displayName`, estado, papéis e 
 
 ## Ativação controlada
 
-1. Revisar `supabase/drafts/admin_access_contract.sql` e gerar uma migration timestamped somente para ambiente não produtivo.
-2. Criar identity de Leo e membership founder por procedimento operador-only.
-3. Criar identities de Mariana e Eduardo após cadastro no Supabase Auth.
-4. Leo concede membership e papéis mínimos necessários.
+1. Executar `supabase/manual/001_admin_access_schema.sql` no SQL Editor do ambiente escolhido.
+2. Confirmar que Leo, Mariana e Eduardo já existem no Supabase Auth com email confirmado.
+3. Substituir os três emails de `supabase/manual/002_admin_access_bootstrap.sql` e executar o script. Mariana e Eduardo recebem os papéis de operação e revisão científica.
+4. Executar `supabase/manual/003_admin_access_verify.sql` e preservar somente o resultado estrutural, sem tokens.
 5. Configurar a flag somente no ambiente de teste.
 6. Validar respostas `401`, `403`, `200` e `503` com usuários distintos.
-7. Revogar uma membership e confirmar que o próximo request retorna `403` sem depender de cache.
+7. Revogar uma membership por procedimento privilegiado e confirmar que o próximo request retorna `403` sem cache.
 8. Verificar nos logs que tokens e payloads de autenticação não são registrados.
 9. Só depois abrir um gate separado para proteção das páginas `/admin`.
 

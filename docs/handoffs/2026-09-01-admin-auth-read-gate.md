@@ -12,12 +12,12 @@ A branch `codex/admin-auth-read-gate` implementa o provider Supabase read-only e
 - indisponibilidade do schema retorna `503` genérico;
 - token e email não aparecem na resposta;
 - nenhuma migration ou alteração remota foi executada.
-- o SQL administrativo foi movido para `supabase/drafts`, evitando aplicação acidental por `db push`;
+- três scripts manuais foram preparados em `supabase/manual/`, evitando aplicação acidental por `db push`;
 - a policy vulnerável de self-update foi removida antes de qualquer ativação.
 
 ## Próxima dependência real
 
-Revisar o SQL administrativo e gerar uma migration nova para ambiente não produtivo. Depois, executar o bootstrap operador-only de Leo e cadastrar identities/memberships de Mariana e Eduardo. O runbook completo está em `docs/operations/admin-auth-read-gate.md`.
+Executar, em ordem, os scripts `001_admin_access_schema.sql`, `002_admin_access_bootstrap.sql` e `003_admin_access_verify.sql`. O segundo exige substituir somente os emails de Leo, Mariana e Eduardo; os dois colaboradores recebem operação e revisão científica, sem ações de alto risco. O runbook completo está em `docs/operations/admin-auth-read-gate.md`.
 
 ## Estado do MCP Supabase
 

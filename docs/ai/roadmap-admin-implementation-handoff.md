@@ -73,7 +73,7 @@ Formalizar os contratos que governam identidade administrativa, autorização gr
 16. Adicionados testes em `tests/admin-read-model.test.mjs` para ordenação determinística, membership ativo e visibilidade obrigatória de conflitos.
 17. Consolidado o backlog paralelo em `docs/ai/admin-parallel-backlog.md`, com trilhas A–G, ownership, dependências, branches/worktrees e critérios de integração.
 18. Integradas as trilhas de autenticação, persistência proposta, UX, adaptadores read-only e auditoria na branch base sem conflitos.
-19. Revisadas as migrations existentes e preparado o SQL draft `supabase/drafts/admin_access_contract.sql`, fora do diretório executável, usando Supabase Auth e membership administrativo separado do modelo legado.
+19. Revisadas as migrations existentes e preparados três scripts em `supabase/manual/`, fora do diretório executável, para schema read-only, bootstrap e verificação administrativa.
 20. Executada validação controlada em `tests/controlled-read-sync.test.mjs`, conectando fixture read-only ao contrato de reconciliação sem rede, escrita ou dados de cliente.
 21. Criado `src/lib/admin/supabase-auth-config.ts` para validar métodos de login e redirects do Supabase Auth em modo fail-closed, sem iniciar conexão.
 22. Implementado o gate controlado de Supabase Auth e leitura administrativa: provider sob JWT do usuário, endpoint desligado por padrão e runbook operacional, sem `service_role`, migration ou escrita remota.
