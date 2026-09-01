@@ -73,6 +73,8 @@ Executada somente depois de revisão de Leo sobre contratos, provedor, middlewar
 
 Ordem de ativação: autenticação e sessão; membership e rota; leitura do read model; auditoria; sincronizações read-only; somente depois qualquer escrita aprovada.
 
+Estado: composição local implementada em `src/lib/admin/integration-gate.ts`, sem rede, banco ou efeitos de escrita. O gate encerra antes das leituras quando sessão, identidade, membership ou papéis são inválidos; quando autorizado, executa sincronizações read-only em ordem, produz auditoria sanitizada e valida o read model consolidado. Ativação remota continua separada e pendente.
+
 ## Dependências e integração
 
 ```text
@@ -99,4 +101,4 @@ B, C, D, E e F podem avançar em paralelo após a versão inicial de A. C e D n�
 
 ## Próxima ação recomendada
 
-Criar primeiro worktrees para B, C, D, E e F. A trilha C pode começar pelo contrato do adaptador e test double; D pode começar pelo schema lógico e RLS proposta; E pode começar pelas fixtures; nenhuma delas precisa aguardar um provedor ou banco provisionado.
+Validar o gate local integrado. Depois, ativar em ambiente controlado apenas autenticação e leitura de membership; banco, RLS remoto e sincronizações reais permanecem em gates independentes.
