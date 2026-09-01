@@ -1,11 +1,20 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isAdminAuthReadGateEnabled } from '@/lib/admin/access-endpoint';
+import { createAdminForwardedHeaders } from '@/lib/admin/route-access';
 import { shouldRefreshAdminSession } from '@/lib/admin/server-session';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
+function nextAdminResponse(request: NextRequest): NextResponse {
+  return NextResponse.next({
+    request: {
+      headers: createAdminForwardedHeaders(request.headers, request.nextUrl.pathname),
+    },
+  });
+}
+
 export async function updateAdminSession(request: NextRequest): Promise<NextResponse> {
-  let response = NextResponse.next({ request });
+  let response = nextAdminResponse(request);
   if (!shouldRefreshAdminSession(isAdminAuthReadGateEnabled(), isSupabaseConfigured())) return response;
 
   const supabase = createServerClient(
@@ -18,7 +27,7 @@ export async function updateAdminSession(request: NextRequest): Promise<NextResp
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          response = nextAdminResponse(request);
           cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         },
       },

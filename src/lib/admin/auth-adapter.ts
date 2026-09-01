@@ -1,6 +1,4 @@
-// Node's strip-types ESM loader requires the explicit extension at runtime.
 import type { AdminIdentity, AdminMembership } from './identity.ts';
-// @ts-expect-error TypeScript resolves this local module without the extension.
 import { decideAdminRouteAccess } from './identity.ts';
 
 export const ADMIN_AUTH_ADAPTER_VERSION = '1.0.0';

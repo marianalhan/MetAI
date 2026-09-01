@@ -34,6 +34,12 @@ export type AdminDomain = (typeof ADMIN_DOMAINS)[number];
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
 export type AdminRole = (typeof ADMIN_ROLES)[number];
 
+const ADMIN_ROLE_SET = new Set<string>(ADMIN_ROLES);
+
+export function isAdminRole(value: unknown): value is AdminRole {
+  return typeof value === 'string' && ADMIN_ROLE_SET.has(value);
+}
+
 export type RiskLevel = 'standard' | 'high';
 
 export interface Permission {

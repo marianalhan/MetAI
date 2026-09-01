@@ -1,5 +1,5 @@
 import type { AdminIntegrationGateResult } from './integration-gate.ts';
-import type { AdminBrowserAccessState } from './browser-access.ts';
+import type { AdminBrowserAccessState, AuthorizedAdminBrowserAccess } from './browser-access.ts';
 
 export const ADMIN_SERVER_ACCESS_VERSION = '1.0.0';
 
@@ -32,6 +32,8 @@ export function toAdminServerAccess(
   };
 }
 
-export function canRenderAdminPayload(access: AdminBrowserAccessState): boolean {
+export function canRenderAdminPayload(
+  access: AdminBrowserAccessState,
+): access is AuthorizedAdminBrowserAccess {
   return access.state === 'authorized';
 }

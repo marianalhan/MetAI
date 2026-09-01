@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AdminAuthProvider, AuthSession } from './auth-adapter.ts';
 import type { AdminIdentity, AdminMembership, MembershipState, RegistrationState } from './identity.ts';
-// @ts-expect-error TypeScript resolves this local module without the extension.
 import { ADMIN_IDENTITY_SCHEMA_VERSION } from './identity.ts';
 
 export const SUPABASE_ADMIN_AUTH_PROVIDER_VERSION = '1.0.0';

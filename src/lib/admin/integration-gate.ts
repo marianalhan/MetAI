@@ -9,15 +9,10 @@ import type {
 } from './read-model.ts';
 import type { ReadAdapter } from '../sync/read-adapter.ts';
 import type { FieldObservation, ReconciliationContract, ReconciliationSource } from '../sync/reconciliation.ts';
-// @ts-expect-error TypeScript resolves these local modules without the extension.
 import { ADMIN_ROLES } from './access-control.ts';
-// @ts-expect-error TypeScript resolves these local modules without the extension.
 import { requireAdminRoute } from './auth-adapter.ts';
-// @ts-expect-error TypeScript resolves these local modules without the extension.
 import { createAuditEvent, redactAuditMetadata } from './audit-events.ts';
-// @ts-expect-error TypeScript resolves these local modules without the extension.
 import { buildAdminReadModel, validateAdminReadModel } from './read-model.ts';
-// @ts-expect-error TypeScript resolves these local modules without the extension.
 import { reconcileFields } from '../sync/reconciliation.ts';
 
 export const ADMIN_INTEGRATION_GATE_VERSION = '1.0.0';

@@ -1,10 +1,12 @@
+import { isAdminRole, type AdminRole } from './access-control.ts';
+
 export const ADMIN_BROWSER_ACCESS_VERSION = '1.0.0';
 
 export interface AuthorizedAdminBrowserAccess {
   state: 'authorized';
   requestId: string;
   identity: { userId: string; displayName: string };
-  membership: { state: 'active'; roles: string[]; grantedAt: string };
+  membership: { state: 'active'; roles: AdminRole[]; grantedAt: string };
 }
 
 export type AdminBrowserAccessState =
@@ -38,7 +40,7 @@ export function parseAdminAccessResponse(status: number, payload: unknown): Admi
     || typeof identity.displayName !== 'string'
     || membership.state !== 'active'
     || !Array.isArray(membership.roles)
-    || !membership.roles.every((role) => typeof role === 'string')
+    || !membership.roles.every(isAdminRole)
     || typeof membership.grantedAt !== 'string'
   ) return { state: 'unavailable' };
 

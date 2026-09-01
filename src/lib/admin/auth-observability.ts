@@ -5,6 +5,7 @@ export type AdminAuthObservationReason =
   | 'identity_not_verified'
   | 'membership_not_active'
   | 'membership_roles_invalid'
+  | 'route_permission_not_granted'
   | 'admin_access_source_unavailable';
 
 export interface AdminAuthObservation {
@@ -26,6 +27,7 @@ const REASONS = new Set<AdminAuthObservationReason>([
   'identity_not_verified',
   'membership_not_active',
   'membership_roles_invalid',
+  'route_permission_not_granted',
   'admin_access_source_unavailable',
 ]);
 

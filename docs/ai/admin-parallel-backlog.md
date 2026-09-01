@@ -73,7 +73,7 @@ Executada somente depois de revisão de Leo sobre contratos, provedor, middlewar
 
 Ordem de ativação: autenticação e sessão; membership e rota; leitura do read model; auditoria; sincronizações read-only; somente depois qualquer escrita aprovada.
 
-Estado: composição local implementada em `src/lib/admin/integration-gate.ts`, sem efeitos de escrita. O gate encerra antes das leituras quando sessão, identidade, membership ou papéis são inválidos; quando autorizado, executa sincronizações read-only em ordem, produz auditoria sanitizada e valida o read model consolidado. Schema, bootstrap e grants read-only foram verificados; provider, endpoint, login em cookie e protecao server-side do payload foram implementados sob feature flag. Falta validar o fluxo com contas reais no ambiente publicado.
+Estado: composição local implementada em `src/lib/admin/integration-gate.ts`, sem efeitos de escrita. O gate encerra antes das leituras quando sessão, identidade, membership ou papéis são inválidos; quando autorizado, executa sincronizações read-only em ordem, produz auditoria sanitizada e valida o read model consolidado. Schema, bootstrap e grants read-only foram verificados; provider, endpoint, login em cookie, protecao server-side do payload, observabilidade redigida e autorizacao granular por rota foram implementados sob feature flag. Falta validar o fluxo com contas reais no ambiente publicado.
 
 ## Dependências e integração
 
@@ -101,4 +101,4 @@ B, C, D, E e F podem avançar em paralelo após a versão inicial de A. C e D n�
 
 ## Próxima ação recomendada
 
-Publicar o gate em ambiente de teste, ativar a flag e validar login, papeis, logout e revogacao com contas reais. Depois, conectar auditoria de negacoes/revogacoes sem habilitar escrita administrativa ou sincronizacoes reais.
+Publicar a pilha em ambiente de teste e validar login, logout, revogacao e a matriz de rotas com contas reais. Depois, conectar o read model administrativo a fontes read-only reais, preservando reconciliacao, proveniencia e ausencia de escrita.

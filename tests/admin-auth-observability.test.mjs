@@ -52,6 +52,19 @@ test('unknown reasons are normalized without reflecting backend details', () => 
   assert.equal(JSON.stringify([unavailable, denied]).includes('database connection details'), false);
 });
 
+test('route denials use the approved redacted reason', () => {
+  const event = createAdminAuthObservation({
+    ...input,
+    surface: 'server_layout',
+    status: 403,
+    reason: 'route_permission_not_granted',
+  });
+
+  assert.equal(event.reason, 'route_permission_not_granted');
+  assert.equal(event.kind, 'admin_auth_denied');
+  assert.equal(JSON.stringify(event).includes('/admin/'), false);
+});
+
 test('observability is opt-in and sink failures never affect access', async () => {
   const events = [];
   const event = createAdminAuthObservation({ ...input, status: 401, reason: 'session_required' });

@@ -18,6 +18,12 @@ test('browser access parser only authorizes a complete active response', () => {
 
   assert.deepEqual(parseAdminAccessResponse(200, { allowed: true }), { state: 'unavailable' });
   assert.deepEqual(parseAdminAccessResponse(200, null), { state: 'unavailable' });
+  assert.deepEqual(parseAdminAccessResponse(200, {
+    allowed: true,
+    requestId: 'request-2',
+    identity: { userId: 'unknown', displayName: 'Unknown' },
+    membership: { state: 'active', roles: ['super_admin'], grantedAt: '2026-09-01T17:00:00.000Z' },
+  }), { state: 'unavailable' });
 });
 
 test('browser access parser fails closed for every non-authorized status', () => {

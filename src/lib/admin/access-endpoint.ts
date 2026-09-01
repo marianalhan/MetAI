@@ -1,5 +1,4 @@
 import type { AdminAuthProvider } from './auth-adapter.ts';
-// @ts-expect-error TypeScript resolves this local module without the extension.
 import { runAdminIntegrationGate } from './integration-gate.ts';
 
 export const ADMIN_ACCESS_ENDPOINT_VERSION = '1.0.0';

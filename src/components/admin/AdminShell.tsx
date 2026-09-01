@@ -16,17 +16,23 @@ import {
 } from 'lucide-react';
 import AdminAccessBoundary from '@/components/admin/AdminAccessBoundary';
 import type { AdminBrowserAccessState } from '@/lib/admin/browser-access';
+import type { AdminDomain } from '@/lib/admin/access-control';
+import {
+  canViewAdminRoute,
+  getVisibleAdminRoutes,
+  type AdminRouteAccessDecision,
+} from '@/lib/admin/route-access';
 
-const navigation = [
-  { href: '/admin', label: 'Visão geral', icon: LayoutDashboard, exact: true },
-  { href: '/admin/roadmap', label: 'Roadmap', icon: ClipboardList },
-  { href: '/admin/kanban', label: 'Operação', icon: Activity },
-  { href: '/admin/leads', label: 'Leads e clientes', icon: Users },
-  { href: '/admin/financeiro', label: 'Financeiro', icon: WalletCards },
-  { href: '/admin/equipe', label: 'Equipe e acessos', icon: ShieldCheck },
-  { href: '/admin/auditoria', label: 'Auditoria', icon: FileSearch },
-  { href: '/admin/configuracoes', label: 'Configurações', icon: Settings2 },
-];
+const routeIcons: Record<AdminDomain, typeof LayoutDashboard> = {
+  overview: LayoutDashboard,
+  roadmap: ClipboardList,
+  scientific_operations: Activity,
+  leads_customers: Users,
+  finance: WalletCards,
+  team_access: ShieldCheck,
+  audit: FileSearch,
+  settings: Settings2,
+};
 
 const roleLabels: Record<string, string> = {
   founder: 'Sócio',
@@ -46,15 +52,21 @@ function isCurrent(pathname: string, href: string, exact?: boolean) {
 export default function AdminShell({
   initialAccess,
   hasServerContent,
+  routeAccess,
   children,
 }: {
   initialAccess: AdminBrowserAccessState;
   hasServerContent: boolean;
+  routeAccess: AdminRouteAccessDecision;
   children: ReactNode;
 }) {
   return (
     <AdminAccessBoundary initialAccess={initialAccess} hasServerContent={hasServerContent}>
-      {(access, signOut) => <AuthorizedAdminShell access={access} signOut={signOut}>{children}</AuthorizedAdminShell>}
+      {(access, signOut) => (
+        <AuthorizedAdminShell access={access} signOut={signOut} routeAccess={routeAccess}>
+          {children}
+        </AuthorizedAdminShell>
+      )}
     </AdminAccessBoundary>
   );
 }
@@ -62,13 +74,18 @@ export default function AdminShell({
 function AuthorizedAdminShell({
   access,
   signOut,
+  routeAccess,
   children,
 }: {
-  access: { identity: { displayName: string }; membership: { roles: string[] } };
+  access: Extract<AdminBrowserAccessState, { state: 'authorized' }>;
   signOut(): Promise<void>;
+  routeAccess: AdminRouteAccessDecision;
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const navigation = getVisibleAdminRoutes(access.membership.roles);
+  const clientRouteAccess = canViewAdminRoute(pathname, access.membership.roles);
+  const canRenderRoute = routeAccess.allowed && clientRouteAccess.allowed;
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-950">
@@ -93,7 +110,8 @@ function AuthorizedAdminShell({
           </div>
 
           <nav aria-label="Navegação administrativa" className="-mx-1 flex gap-1 overflow-x-auto pb-1">
-            {navigation.map(({ href, label, icon: Icon, exact }) => {
+            {navigation.map(({ href, label, domain, exact }) => {
+              const Icon = routeIcons[domain];
               const active = isCurrent(pathname, href, exact);
               return (
                 <Link
@@ -115,7 +133,23 @@ function AuthorizedAdminShell({
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+      <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+        {canRenderRoute ? children : <AdminRouteDenied />}
+      </main>
     </div>
+  );
+}
+
+function AdminRouteDenied() {
+  return (
+    <section className="border border-slate-200 bg-white p-6" aria-labelledby="admin-route-denied-title">
+      <p className="text-sm font-semibold text-amber-700">Permissão necessária</p>
+      <h1 id="admin-route-denied-title" className="mt-1 text-xl font-semibold text-slate-950">
+        Este domínio administrativo não está disponível para seus papéis.
+      </h1>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+        Use a navegação acima para acessar uma área autorizada ou solicite a Leo uma alteração formal de papel.
+      </p>
+    </section>
   );
 }
