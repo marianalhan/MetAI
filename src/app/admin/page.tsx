@@ -1,34 +1,12 @@
 import Link from 'next/link';
-import { ArrowRight, BarChart3, FlaskConical, GitPullRequest, MessageSquareText } from 'lucide-react';
+import { ArrowRight, BarChart3, GitPullRequest, MessageSquareText, WalletCards } from 'lucide-react';
+import { readAdminOverview } from '@/lib/admin/overview-reader';
+import type { AdminOverviewDomain } from '@/lib/admin/overview-read-model';
 
-const overviewSections = [
-  {
-    href: '/admin/leads',
-    icon: MessageSquareText,
-    label: 'Comercial',
-    title: 'Leads e oportunidades',
-    description: 'O funil começa no interesse do cliente e segue para contato, orçamento e fechamento pelo WhatsApp.',
-    status: 'Base planejada',
-  },
-  {
-    href: '/admin/kanban',
-    icon: FlaskConical,
-    label: 'Operação científica',
-    title: 'Pedidos em produção',
-    description: 'Consulta dos pedidos, das seis etapas científicas, da revisão humana e do acompanhamento editorial.',
-    status: 'Consulta somente',
-  },
-  {
-    href: '/admin/roadmap',
-    icon: GitPullRequest,
-    label: 'Produto e desenvolvimento',
-    title: 'Roadmap interativo',
-    description: 'Tarefas técnicas agregadas do GitHub e trabalho não técnico mantido no MetaAI.',
-    status: 'Fundação em construção',
-  },
-];
+const icons = { leads: MessageSquareText, scientific_operations: BarChart3, finance: WalletCards, roadmap: GitPullRequest };
 
-export default function AdminOverviewPage() {
+export default async function AdminOverviewPage() {
+  const readModel = await readAdminOverview();
   return (
     <div className="space-y-8">
       <section className="border-b border-slate-200 pb-6">
@@ -40,26 +18,8 @@ export default function AdminOverviewPage() {
               Um ponto de entrada para acompanhar o negócio, a produção científica e a evolução do produto sem misturar suas fontes de verdade.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
-            Sincronizações reais ainda não conectadas
-          </div>
+          <p className="text-xs text-slate-500">Atualizado em {formatDate(readModel.generatedAt)}</p>
         </div>
-      </section>
-
-      <section aria-labelledby="targets-title" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <h2 id="targets-title" className="sr-only">Metas operacionais iniciais</h2>
-        {[
-          ['30', 'leads por mês'],
-          ['10', 'orçamentos por mês'],
-          ['5', 'vendas por mês'],
-          ['2', 'pedidos simultâneos'],
-        ].map(([value, label]) => (
-          <div key={label} className="border border-slate-200 bg-white p-5">
-            <p className="text-2xl font-semibold text-slate-950">{value}</p>
-            <p className="mt-1 text-sm text-slate-500">{label}</p>
-          </div>
-        ))}
       </section>
 
       <section aria-labelledby="domains-title">
@@ -71,34 +31,35 @@ export default function AdminOverviewPage() {
           <BarChart3 className="hidden h-5 w-5 text-slate-400 sm:block" aria-hidden="true" />
         </div>
         <div className="grid gap-4 lg:grid-cols-3">
-          {overviewSections.map(({ href, icon: Icon, label, title, description, status }) => (
+          {readModel.domains.map((domain) => <OverviewDomain key={domain.key} domain={domain} />)}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function OverviewDomain({ domain }: { domain: AdminOverviewDomain }) {
+  const Icon = icons[domain.key];
+  return (
             <Link
-              key={href}
-              href={href}
+              href={domain.href}
               className="group border border-slate-200 bg-white p-5 transition-colors hover:border-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2"
             >
               <div className="flex items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
                   <Icon className="h-4 w-4 text-sky-700" aria-hidden="true" />
-                  {label}
+                  {domain.label}
                 </span>
                 <ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-1" aria-hidden="true" />
               </div>
-              <h3 className="mt-6 text-lg font-semibold text-slate-950">{title}</h3>
-              <p className="mt-2 min-h-14 text-sm leading-6 text-slate-600">{description}</p>
-              <p className="mt-5 text-xs font-medium text-amber-700">{status}</p>
+              <h3 className="mt-6 text-lg font-semibold text-slate-950">{domain.title}</h3>
+              <p className="mt-2 min-h-14 text-sm leading-6 text-slate-600">{domain.description}</p>
+              <p className={`mt-5 text-xs font-medium ${domain.state === 'offline' ? 'text-rose-700' : domain.state === 'restricted' ? 'text-slate-500' : domain.state === 'planned' ? 'text-amber-700' : 'text-emerald-700'}`}>{domain.detail}</p>
             </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="attention-title">
-        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">Próximo gate</p>
-        <h2 id="attention-title" className="mt-1 text-lg font-semibold text-slate-950">Conectar fontes reais com autorização</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-          Esta fundação não inventa progresso. GitHub, Supabase, MCP e notificações só aparecerão como operacionais depois que seus contratos, permissões e checks forem validados.
-        </p>
-      </section>
-    </div>
   );
+}
+
+function formatDate(value: string): string {
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(parsed) : 'indisponível';
 }
