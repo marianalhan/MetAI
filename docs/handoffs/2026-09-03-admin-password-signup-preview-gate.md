@@ -2,7 +2,7 @@
 
 ## Estado
 
-- Branch: `codex/admin-password-signup-preview-gate`
+- Branch publicada: `codex/admin-password-signup-preview-gate` (`9f809ba`)
 - Base: `codex/admin-settings-read-model-gate` (`10ee34f`)
 - Risco: autenticação. Não há migration, RLS, uso de `service_role`, alteração de papéis ou escrita nas tabelas `admin_*`.
 
@@ -23,7 +23,7 @@
 ## Próxima ação manual de Leo
 
 1. No Supabase, abrir `Authentication > Providers > Email` e desligar temporariamente `Confirm email`.
-2. Publicar o branch e abrir o Preview.
+2. Abrir o Preview gerado pela integração GitHub/Vercel para este branch.
 3. Em `/admin`, criar as contas de teste e confirmar que cada conta recém-criada fica bloqueada antes da concessão manual de papel.
 4. Aplicar somente o bootstrap administrativo já revisado para Leo, Mariana e Eduardo; manter o cliente comum sem membership.
 5. Reexecutar a matriz manual de rotas e reavaliar o cadastro público antes de abrir a aplicação a usuários reais.
