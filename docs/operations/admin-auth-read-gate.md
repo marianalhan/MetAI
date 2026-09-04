@@ -50,7 +50,7 @@ A resposta autorizada contém apenas `userId`, `displayName`, estado, papéis e 
 5. Confirmar que `authenticated` possui somente `SELECT` nas quatro tabelas `admin_*` e nenhum `INSERT`, `UPDATE`, `DELETE` ou `TRUNCATE`.
 6. Configurar a flag somente no ambiente de teste.
 7. Abrir `/admin` em uma sessão limpa e confirmar que o shell e as páginas permanecem ocultos antes da autorização.
-8. Entrar com a própria conta por senha; o link por email só deve ser testado quando a URL `/admin` do ambiente estiver autorizada nos redirects do Supabase Auth.
+8. Entrar ou criar uma conta com email e senha. O cadastro não concede acesso administrativo: Leo deve ativar identity, membership e papel separadamente.
 9. Validar respostas `401`, `403`, `200` e `503` com usuários distintos.
 10. Sair e confirmar que o shell desaparece imediatamente, sem reaparecer por resposta atrasada.
 11. Revogar uma membership por procedimento privilegiado e confirmar que o próximo request retorna `403` sem cache.

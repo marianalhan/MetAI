@@ -39,7 +39,7 @@ Referencias: [Supabase SSR](https://supabase.com/docs/guides/auth/server-side/cr
 7. Sair e confirmar bloqueio imediato.
 8. Revogar a membership em procedimento separado e confirmar acesso negado no request seguinte.
 
-Para link por email em PKCE, o template do Supabase deve enviar `token_hash` para `/auth/confirm`, conforme a documentacao oficial. Ate essa configuracao ser confirmada, senha e o metodo obrigatorio de validacao deste gate.
+O Preview usa exclusivamente email e senha. A rota `/auth/confirm` foi mantida apenas como redirecionamento inerte para preservar links legados sem trocar tokens por sessão.
 
 ## Rollback
 

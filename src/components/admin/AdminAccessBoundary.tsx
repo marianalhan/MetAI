@@ -4,17 +4,20 @@ import type { FormEvent, ReactNode } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { KeyRound, LoaderCircle, LockKeyhole, LogOut, Mail, RefreshCw, ShieldAlert } from 'lucide-react';
+import { KeyRound, LoaderCircle, LockKeyhole, LogOut, RefreshCw, ShieldAlert, UserPlus } from 'lucide-react';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { createAdminBrowserSupabase } from '@/lib/supabase/admin-browser';
+import {
+  normalizeAdminAuthEmail,
+  validateAdminPasswordSignup,
+  type AdminPasswordAuthMode,
+} from '@/lib/admin/password-auth';
 import {
   adminAccessMessage,
   parseAdminAccessResponse,
   type AdminBrowserAccessState,
   type AuthorizedAdminBrowserAccess,
 } from '@/lib/admin/browser-access';
-
-type LoginMode = 'password' | 'magic_link';
 
 export default function AdminAccessBoundary({
   initialAccess,
@@ -29,11 +32,13 @@ export default function AdminAccessBoundary({
   const clientRef = useRef<SupabaseClient | null>(null);
   const verificationIdRef = useRef(0);
   const [access, setAccess] = useState<AdminBrowserAccessState>(initialAccess);
-  const [mode, setMode] = useState<LoginMode>('password');
+  const [mode, setMode] = useState<AdminPasswordAuthMode>('sign_in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formMessage, setFormMessage] = useState<string | null>(null);
+  const [registrationNotice, setRegistrationNotice] = useState<string | null>(null);
 
   const verifyAccess = useCallback(async (accessToken: string | null) => {
     const verificationId = ++verificationIdRef.current;
@@ -73,6 +78,7 @@ export default function AdminAccessBoundary({
     verificationIdRef.current += 1;
     await clientRef.current?.auth.signOut();
     setAccess({ state: 'signed_out' });
+    setRegistrationNotice(null);
     router.refresh();
   }, [router]);
 
@@ -92,26 +98,46 @@ export default function AdminAccessBoundary({
     return () => listener.subscription.unsubscribe();
   }, [verifyAccess]);
 
-  async function submitLogin(event: FormEvent<HTMLFormElement>) {
+  function switchMode(nextMode: AdminPasswordAuthMode) {
+    setMode(nextMode);
+    setFormMessage(null);
+    setPasswordConfirmation('');
+  }
+
+  async function submitCredentials(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const client = clientRef.current;
     if (!client || submitting) return;
 
     setSubmitting(true);
     setFormMessage(null);
-    if (mode === 'password') {
-      const { data, error } = await client.auth.signInWithPassword({ email, password });
+    const normalizedEmail = normalizeAdminAuthEmail(email);
+    if (mode === 'sign_in') {
+      const { data, error } = await client.auth.signInWithPassword({ email: normalizedEmail, password });
       if (error || !data.session) {
         setFormMessage('Email ou senha inválidos.');
       } else {
         await verifyAccess(data.session.access_token);
       }
     } else {
-      const { error } = await client.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: `${window.location.origin}/auth/confirm?next=/admin`, shouldCreateUser: false },
+      const validationError = validateAdminPasswordSignup({
+        email: normalizedEmail,
+        password,
+        passwordConfirmation,
       });
-      setFormMessage(error ? 'Não foi possível enviar o link de acesso.' : 'Link de acesso enviado para seu email.');
+      if (validationError) {
+        setFormMessage(validationError);
+      } else {
+        const { data, error } = await client.auth.signUp({ email: normalizedEmail, password });
+        if (error) {
+          setFormMessage('Não foi possível criar a conta. Confira os dados e tente novamente.');
+        } else if (!data.session) {
+          setFormMessage('A conta foi criada, mas a confirmação por email ainda está ativa neste ambiente.');
+        } else {
+          setRegistrationNotice('Conta criada. Ela precisa ser liberada por Leo antes de acessar a administração.');
+          await verifyAccess(data.session.access_token);
+        }
+      }
     }
     setSubmitting(false);
   }
@@ -120,15 +146,15 @@ export default function AdminAccessBoundary({
   if (access.state === 'signed_out') {
     return (
       <AdminAccessScreen icon={<LockKeyhole className="h-5 w-5" aria-hidden="true" />} title="Acesso administrativo">
-        <div className="mb-5 grid grid-cols-2 border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Método de acesso">
-          <button type="button" onClick={() => setMode('password')} className={modeButton(mode === 'password')}>
-            <KeyRound className="h-4 w-4" aria-hidden="true" /> Senha
+        <div className="mb-5 grid grid-cols-2 border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Acesso por senha">
+          <button type="button" onClick={() => switchMode('sign_in')} className={modeButton(mode === 'sign_in')}>
+            <KeyRound className="h-4 w-4" aria-hidden="true" /> Entrar
           </button>
-          <button type="button" onClick={() => setMode('magic_link')} className={modeButton(mode === 'magic_link')}>
-            <Mail className="h-4 w-4" aria-hidden="true" /> Link por email
+          <button type="button" onClick={() => switchMode('sign_up')} className={modeButton(mode === 'sign_up')}>
+            <UserPlus className="h-4 w-4" aria-hidden="true" /> Criar conta
           </button>
         </div>
-        <form onSubmit={submitLogin} className="space-y-4">
+        <form onSubmit={submitCredentials} className="space-y-4">
           <label className="block text-sm font-medium text-slate-700">
             Email
             <input
@@ -140,23 +166,34 @@ export default function AdminAccessBoundary({
               className="mt-1.5 h-11 w-full border border-slate-300 bg-white px-3 text-slate-950 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
             />
           </label>
-          {mode === 'password' ? (
+          <label className="block text-sm font-medium text-slate-700">
+            Senha
+            <input
+              type="password"
+              autoComplete={mode === 'sign_in' ? 'current-password' : 'new-password'}
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="mt-1.5 h-11 w-full border border-slate-300 bg-white px-3 text-slate-950 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
+            />
+          </label>
+          {mode === 'sign_up' ? (
             <label className="block text-sm font-medium text-slate-700">
-              Senha
+              Confirmar senha
               <input
                 type="password"
-                autoComplete="current-password"
+                autoComplete="new-password"
                 required
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                value={passwordConfirmation}
+                onChange={(event) => setPasswordConfirmation(event.target.value)}
                 className="mt-1.5 h-11 w-full border border-slate-300 bg-white px-3 text-slate-950 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
               />
             </label>
           ) : null}
           {formMessage ? <p className="text-sm text-slate-600" role="status">{formMessage}</p> : null}
           <button type="submit" disabled={submitting} className="inline-flex h-11 w-full items-center justify-center gap-2 bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-wait disabled:opacity-60">
-            {submitting ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : mode === 'password' ? <KeyRound className="h-4 w-4" aria-hidden="true" /> : <Mail className="h-4 w-4" aria-hidden="true" />}
-            {mode === 'password' ? 'Entrar' : 'Enviar link'}
+            {submitting ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : mode === 'sign_in' ? <KeyRound className="h-4 w-4" aria-hidden="true" /> : <UserPlus className="h-4 w-4" aria-hidden="true" />}
+            {mode === 'sign_in' ? 'Entrar' : 'Criar conta'}
           </button>
         </form>
       </AdminAccessScreen>
@@ -172,6 +209,7 @@ export default function AdminAccessBoundary({
       title={message.title}
       description={message.description}
     >
+      {registrationNotice ? <p className="mb-4 text-sm leading-6 text-slate-600" role="status">{registrationNotice}</p> : null}
       {access.state !== 'checking' ? (
         <div className="flex gap-3">
           <button type="button" onClick={() => void retry()} className="inline-flex h-10 items-center gap-2 border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">
